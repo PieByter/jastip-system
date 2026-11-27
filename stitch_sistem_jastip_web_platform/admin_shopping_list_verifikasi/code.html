@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"on-primary-fixed-variant":"#00504a","on-secondary-fixed":"#2f1500","secondary-fixed":"#ffdcc3","surface-bright":"#faf8ff","inverse-surface":"#283044","secondary":"#904d00","primary-container":"#0f766e","on-surface":"#131b2e","outline-variant":"#bdc9c6","surface-dim":"#d2d9f4","outline":"#6e7977","surface-variant":"#dae2fd","inverse-primary":"#80d5cb","on-secondary-container":"#663500","secondary-fixed-dim":"#ffb77d","tertiary-container":"#1e5fe7","on-tertiary-fixed-variant":"#003ea8","on-primary-container":"#a3faef","primary-fixed":"#9cf2e8","on-tertiary":"#ffffff","on-error":"#ffffff","error-container":"#ffdad6","surface-container-high":"#e2e7ff","surface-container-low":"#f2f3ff","tertiary-fixed-dim":"#b4c5ff","primary":"#005c55","on-secondary":"#ffffff","on-tertiary-fixed":"#00174b","background":"#faf8ff","on-secondary-fixed-variant":"#6e3900","error":"#ba1a1a","on-surface-variant":"#3e4947","on-tertiary-container":"#e6e9ff","inverse-on-surface":"#eef0ff","tertiary":"#0047bf","on-background":"#131b2e","surface-tint":"#006a63","on-primary-fixed":"#00201d","surface":"#faf8ff","primary-fixed-dim":"#80d5cb","surface-container":"#eaedff","surface-container-lowest":"#ffffff","tertiary-fixed":"#dbe1ff","secondary-container":"#fe932c","on-primary":"#ffffff","surface-container-highest":"#dae2fd","on-error-container":"#93000a"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{"space-sm":"0.5rem","space-2xl":"3rem","space-md":"1rem","space-xl":"2rem",margin:"2rem","space-xs":"0.25rem","space-lg":"1.5rem","gutter-dense":"0.75rem","margin-compact":"1.5rem",gutter:"1.5rem"},fontFamily:{"label-sm":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"numeric-code":["Plus Jakarta Sans"],"body-md":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"label-md":["Plus Jakarta Sans"],"body-lg":["Plus Jakarta Sans"],"body-sm":["Plus Jakarta Sans"],"headline-xl":["Plus Jakarta Sans"],"numeric-currency":["Plus Jakarta Sans"],"label-lg":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"display-lg":["Plus Jakarta Sans"]},fontSize:{"label-sm":["0.6875rem",{lineHeight:"0.875rem",letterSpacing:"0.05em",fontWeight:"700"}],"headline-sm":["1.125rem",{lineHeight:"1.5rem",fontWeight:"600"}],"numeric-code":["0.875rem",{lineHeight:"1.25rem",letterSpacing:"0.05em",fontWeight:"500"}],"body-md":["0.875rem",{lineHeight:"1.375rem",fontWeight:"400"}],"headline-md":["1.25rem",{lineHeight:"1.75rem",letterSpacing:"-0.01em",fontWeight:"600"}],"label-md":["0.75rem",{lineHeight:"1rem",letterSpacing:"0.025em",fontWeight:"600"}],"body-lg":["1rem",{lineHeight:"1.5rem",fontWeight:"400"}],"body-sm":["0.75rem",{lineHeight:"1.125rem",fontWeight:"400"}],"headline-xl":["2.25rem",{lineHeight:"2.75rem",letterSpacing:"-0.02em",fontWeight:"700"}],"numeric-currency":["1rem",{lineHeight:"1.5rem",letterSpacing:"-0.01em",fontWeight:"600"}],"label-lg":["0.875rem",{lineHeight:"1.25rem",fontWeight:"600"}],"headline-lg":["1.75rem",{lineHeight:"2.25rem",letterSpacing:"-0.015em",fontWeight:"600"}],"display-lg":["3rem",{lineHeight:"3.5rem",letterSpacing:"-0.025em",fontWeight:"700"}]}}}}</script></head><body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen antialiased"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col justify-between py-6 shadow-[0_1px_8px_rgba(0,0,0,0.03)]"><div class="flex flex-col"><div class="px-6 mb-8 flex items-center gap-3"><img alt="TitipGo Brand Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDCxm8DEgnfN7yji2tRPe4FV2m9pprjN2oGQTWYG5E4FtI5BSqEI1S8WewvaJZGtMxsobo5m0PTYqq-2dvU19FIwDMTTRJg21DZWj2vfq9TnEnqdJ8nk1ZhQatp_kgo5yDshRlAcbkDwc3rHp2k754Z7KPZ6PBBTghUOt3K4t7ODHuLi_wVRcv8bdIeQg0wDuTz4TfxUgLH97b4ucSnk4_x1XJTDDje-toKUfDmBF8"/><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-primary font-bold leading-tight">TitipGo</span><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Ops Console</span></div></div><div class="px-6 mb-3"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Manajemen Trip &amp; Belanja</span></div><nav class="flex flex-col gap-1 px-4" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg"><a aria-current="page" class="flex items-center gap-3 px-3 py-2.5 transition-colors bg-primary-container text-on-primary-container font-bold rounded-lg" data-path="shopping-matrix" href="#"><span class="material-symbols-outlined text-lg">checklist</span>Matriks Belanja</a><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-label-lg text-label-lg transition-colors hover:bg-surface-container-high hover:text-on-surface" data-path="trip-batches" href="#"><span class="material-symbols-outlined text-lg">flight_takeoff</span>Batch &amp; Kuota Koper</a><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-label-lg text-label-lg transition-colors hover:bg-surface-container-high hover:text-on-surface" data-path="receipt-verification" href="#"><span class="material-symbols-outlined text-lg">receipt_long</span>Verifikasi Struk Asing</a><a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant font-label-lg text-label-lg transition-colors hover:bg-surface-container-high hover:text-on-surface" data-path="payout-settlement" href="#"><span class="material-symbols-outlined text-lg">account_balance_wallet</span>Settlement &amp; Rekap FX</a></nav></div><div class="px-4 flex flex-col gap-3"><div class="p-3 bg-surface-container-lowest rounded-xl shadow-[0_1px_4px_rgba(0,0,0,0.04)]"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant">Sisa Bobot Koper</span><span class="font-numeric-code text-label-sm text-primary font-bold">18.5 / 25 kg</span></div><div class="w-full bg-surface-container h-1.5 rounded-full mt-2 overflow-hidden"><div class="bg-primary-container h-full rounded-full" style="width: 74%"></div></div></div><a class="flex items-center gap-2 px-3 py-2 text-on-surface-variant hover:text-primary font-label-md text-label-md transition-colors" data-path="etalase-jastip" href="#"><span class="material-symbols-outlined text-base">arrow_back</span>Kembali ke Etalase</a></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-md z-40 flex items-center justify-between px-8 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-4"><div class="flex items-center gap-2 bg-surface-container-low px-3 py-1.5 rounded-xl"><span class="material-symbols-outlined text-outline text-[18px]">search</span><input class="bg-transparent text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none w-64" placeholder="Cari pesanan, pembeli, kode nota..." type="text"/></div><span class="px-2.5 py-1 bg-surface-container rounded font-label-sm text-label-sm text-on-surface">Batch Tokyo Dec 24 (Live)</span></div><div class="flex items-center gap-4"><div class="flex items-center gap-2 px-2.5 py-1 bg-surface-container-low rounded-lg text-on-surface-variant font-numeric-code text-body-sm"><span class="material-symbols-outlined text-primary text-base">sync_alt</span><span>1 JPY = 104.20 IDR</span></div><div class="flex items-center gap-3 pl-2"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDSpJ-bCboAnUbQE5APryxh_W55iRBXFdXU9ITOYQUi6JAV4Y-GgEozyqkh4y36vKAqKfi8-gS9ZHNe2arxYUEr5MTbdHxmU4vTtswMnvMmK3O-ZaG0miEbzcw9pnT2dGZsH6w8xd737mC1BaDM4D3PCD7cRR-N-eZbJM9Nq8qlKNpxUVPDDN6zDiMyHDXCW_sJkep6Pm8tf4OejMwiUv6S6j66qP8EESvmwXnMugA"/><div class="flex flex-col"><span class="font-label-md text-label-md text-on-surface font-semibold leading-tight">Nadya Pratiwi</span><span class="font-label-sm text-[10px] text-primary uppercase font-bold">Lead Shopper</span></div></div></div></header><main class="relative pt-16 bg-surface"><div class="w-full px-8 py-8"><div class="flex flex-col w-full gap-6">
+<!-- Top KPI & Operational Context Strip -->
+<section class="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-6">
+<div class="flex flex-wrap items-center gap-6">
+<div class="flex items-center gap-4 pr-6">
+<div class="w-12 h-12 rounded-xl bg-primary-container/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-2xl">flight_land</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">🇯🇵 Tokyo Winter Spree 2026</span>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-on-primary-container animate-pulse"></span>
+              PURCHASING ON-SITE
+            </span>
+</div>
+<span class="font-body-sm text-body-sm text-outline">Shopper Ops ID: #SHP-JPN-2601 · Cutoff: 18 Des 2025</span>
+</div>
+</div>
+<div class="flex items-center gap-8 border-l border-surface-container pl-6">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Total Pesanan Paid</span>
+<div class="flex items-baseline gap-1 mt-0.5">
+<span class="font-headline-sm text-headline-sm text-on-surface">42</span>
+<span class="font-body-sm text-body-sm text-outline">Order</span>
+</div>
+<span class="font-numeric-code text-body-sm text-on-surface-variant font-medium">¥480.500 <span class="text-outline font-normal">(Rp51.894.000)</span></span>
+</div>
+<div class="flex flex-col min-w-[180px]">
+<div class="flex justify-between items-center mb-1">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Progress Belanja</span>
+<span class="font-numeric-code text-label-sm text-primary font-bold">36 / 45 Item (80%)</span>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-primary-container h-full rounded-full transition-all duration-500" style="width: 80%"></div>
+</div>
+<span class="font-body-sm text-body-sm text-outline mt-1">9 Item Sisa (2 Toko Lagi)</span>
+</div>
+</div>
+</div>
+<!-- Alert Trigger Pill for Payment Verification Queue -->
+<div class="flex items-center gap-3 bg-secondary-fixed/50 px-4 py-3 rounded-xl">
+<div class="w-9 h-9 rounded-lg bg-secondary-container/30 flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined text-xl">mark_email_unread</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-label-md text-label-md text-on-secondary-fixed font-bold">Verifikasi Bukti Transfer</span>
+<span class="px-2 py-0.2 rounded-full bg-secondary text-on-secondary font-label-sm text-[10px] font-bold">5 Order</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-secondary-fixed-variant">Menunggu review pencocokan 3-digit</span>
+</div>
+<button class="ml-2 px-3 py-1.5 bg-surface-container-lowest text-secondary font-label-sm text-label-sm rounded-lg hover:bg-surface-container transition-colors shadow-sm" onclick="document.getElementById('verification-drawer').scrollIntoView({behavior: 'smooth'})">
+        Review Sekarang
+      </button>
+</div>
+</section>
+<!-- Main Grid Workspace (Tabular Matrix & Side Drawer) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- Left Workspace: Shopping List Aggregation (AD-5, AD-6) -->
+<div class="lg:col-span-8 flex flex-col gap-4">
+<!-- Table Filter and Context Controls -->
+<div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline mr-2">Filter Toko:</span>
+<button class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary-container font-label-sm text-label-sm font-semibold">
+            Semua (4)
+          </button>
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm transition-colors">
+            Don Quijote Shinjuku (1)
+          </button>
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm transition-colors">
+            Tokyo Station B1 (1)
+          </button>
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm transition-colors">
+            Matsumoto Kiyoshi (1)
+          </button>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-1.5 text-on-surface-variant font-numeric-code text-body-sm bg-surface-container-low px-3 py-1.5 rounded-lg">
+<span class="material-symbols-outlined text-sm text-primary">currency_exchange</span>
+<span>Live Rate: 1 JPY = Rp104,20</span>
+</div>
+<button class="p-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface transition-colors" title="Kustomisasi Tampilan">
+<span class="material-symbols-outlined text-base">tune</span>
+</button>
+</div>
+</div>
+<!-- Main Aggregated Items Table -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm tracking-wider uppercase">
+<th class="py-3 px-4 w-12 text-center">Status</th>
+<th class="py-3 px-4">Foto &amp; Nama Barang</th>
+<th class="py-3 px-4">Toko / Lokasi</th>
+<th class="py-3 px-3 text-center">Target</th>
+<th class="py-3 px-3 text-center">Aktual</th>
+<th class="py-3 px-4 text-right">Harga Beli Satuan</th>
+<th class="py-3 px-4 text-center">Kondisi / Aksi</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container font-body-md text-body-md text-on-surface">
+<!-- Row 1: Shiseido Fino (Lengkap) -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-4 text-center">
+<div class="w-6 h-6 mx-auto rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-sm font-bold">check</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-3">
+<img class="w-12 h-12 rounded-lg object-cover bg-surface-container flex-shrink-0" data-alt="Clean Japanese cosmetic retail packaging, Shiseido Fino Premium Touch Hair Mask red jar with silver lid on pristine shelf" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA2wRCULqZTp_oUW38d2WFQhFVbjXW86eH1pXy5jYEQPsQcH6UhCZTfy4hOZkztQ52E6JiPzL0-9LVChZ0UDsqXoBvABBMXGLes66VlE3VY9x-MVjGvFJrHMLb1ElMXZeAKseNdQWTCCdNF4rxzEC631D23kvcZvVZsOymNj6Ijnb88CkX8YnfwTO2OpU0y6Ww6NkMzHEjKk56Y0PLOxhgqiJiKDcfg8h0LfrUUJZ8"/>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-body-lg font-semibold truncate">Shiseido Fino Hair Mask 230g</span>
+<span class="font-label-sm text-label-sm text-outline">SKU: JPN-HC-88192 · Berat 0.28kg/pc</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Don Quijote Shinjuku</span>
+<span class="font-body-sm text-body-sm text-outline">Aisle 3 Cosmetics &amp; Bath</span>
+</div>
+</td>
+<td class="py-4 px-3 text-center">
+<span class="font-numeric-code text-body-md font-semibold px-2.5 py-1 bg-surface-container rounded-lg">18</span>
+</td>
+<td class="py-4 px-3 text-center">
+<span class="font-numeric-code text-body-md font-semibold text-primary px-2.5 py-1 bg-primary-fixed rounded-lg">18</span>
+</td>
+<td class="py-4 px-4 text-right">
+<div class="flex flex-col items-end">
+<span class="font-numeric-code text-body-md font-bold text-on-surface">¥1.320</span>
+<span class="font-label-sm text-[10px] text-primary bg-primary-fixed/50 px-1.5 py-0.2 rounded font-semibold">Hemat ¥60/pc</span>
+</div>
+</td>
+<td class="py-4 px-4 text-center">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-container/10 text-primary font-label-sm text-label-sm font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    LENGKAP
+                  </span>
+</td>
+</tr>
+<!-- Row 2: Tokyo Banana (Kurang 2 - Memicu Alokasi AD-6) -->
+<tr class="bg-secondary-fixed/15 hover:bg-secondary-fixed/25 transition-colors">
+<td class="py-4 px-4 text-center">
+<div class="w-6 h-6 mx-auto rounded-full bg-secondary-container/40 text-on-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-sm font-bold">sync</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-3">
+<img class="w-12 h-12 rounded-lg object-cover bg-surface-container flex-shrink-0" data-alt="Official souvenir box of Tokyo Banana sponge cake yellow packaging with ribbon design displayed inside department store" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCcBFoPbeC2Qj091C1lSMQ6rDwBPL7jKfY5iU3ei6neGUr2DwhB5SbDticwm-jAMlQ-0MVcPBJfHdG96rnfINNDGGQjAZTB2G7SJRRkLPF4e3-tDDogPmPxn9oq-fhsxFBCDSrbElg7b6BxSyCGjUTtNilYhN5_6clsh--bwt2Bz9wHaj4Tg-GZ4uqNXxHqQK9Q0dBpBUgWAjV9Kwl1CG5RQIXruq4asr2WI_24l18"/>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-body-lg font-semibold truncate">Tokyo Banana Box of 8</span>
+<span class="font-label-sm text-label-sm text-outline">SKU: JPN-SNK-4420 · Expire 14 Hari</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Tokyo Station B1</span>
+<span class="font-body-sm text-body-sm text-outline">Grandsta Omiyage Lane</span>
+</div>
+</td>
+<td class="py-4 px-3 text-center">
+<span class="font-numeric-code text-body-md font-semibold px-2.5 py-1 bg-surface-container rounded-lg">10</span>
+</td>
+<td class="py-4 px-3 text-center">
+<span class="font-numeric-code text-body-md font-semibold text-secondary px-2.5 py-1 bg-secondary-fixed rounded-lg">8</span>
+</td>
+<td class="py-4 px-4 text-right">
+<div class="flex flex-col items-end">
+<span class="font-numeric-code text-body-md font-bold text-on-surface">¥1.180</span>
+<span class="font-label-sm text-[10px] text-outline">Sesuai Estimasi</span>
+</div>
+</td>
+<td class="py-4 px-4 text-center">
+<div class="flex flex-col items-center gap-1.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      KURANG 2
+                    </span>
+<button class="font-label-sm text-label-sm text-primary hover:underline flex items-center gap-0.5" onclick="document.getElementById('fifo-modal').classList.remove('hidden')">
+                      Lihat FIFO AD-6
+                      <span class="material-symbols-outlined text-[13px]">arrow_forward</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Rohto Melano CC (Lengkap) -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-4 text-center">
+<div class="w-6 h-6 mx-auto rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-sm font-bold">check</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-3">
+<img class="w-12 h-12 rounded-lg object-cover bg-surface-container flex-shrink-0" data-alt="Japanese skincare vitamin c essence silver tube packaging Rohto Melano CC on bright minimalist surface" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCbkkfp0it0YY0p1-JsarAGxTZXCdrf5wH1NQqZWHkUnk8d6LJiea_1vYlFTnurKi0und7ouulbQKczO8iilFicPOJqnaI3CzoaJ9lBBC18L6kQgvTd9Tmw9KF8BjOoI-zxIJvUWmHisc-LTduOVvsd-oaOWdSvkO6zwUJh21MNYfDZYoNCtVPE4rnS3nRP2WWYXdoDosVpsosd6acWQ0Y8YKpK9GJ0C1xyhFnUq3I"/>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-body-lg font-semibold truncate">Rohto Melano CC Essence 20ml</span>
+<span class="font-label-sm text-label-sm text-outline">SKU: JPN-SC-1109 · Serum Wajah</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Matsumoto Kiyoshi</span>
+<span class="font-body-sm text-body-sm text-outline">Ginza 5-Chome Branch</span>
+</div>
+</td>
+<td class="py-4 px-3 text-center">
+<span class="font-numeric-code text-body-md font-semibold px-2.5 py-1 bg-surface-container rounded-lg">14</span>
+</td>
+<td class="py-4 px-3 text-center">
+<span class="font-numeric-code text-body-md font-semibold text-primary px-2.5 py-1 bg-primary-fixed rounded-lg">14</span>
+</td>
+<td class="py-4 px-4 text-right">
+<div class="flex flex-col items-end">
+<span class="font-numeric-code text-body-md font-bold text-on-surface">¥1.100</span>
+<span class="font-label-sm text-[10px] text-outline">Sesuai Estimasi</span>
+</div>
+</td>
+<td class="py-4 px-4 text-center">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-container/10 text-primary font-label-sm text-label-sm font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    LENGKAP
+                  </span>
+</td>
+</tr>
+<!-- Row 4: Starbucks Tumbler (Out of Stock / Unavailable) -->
+<tr class="bg-error-container/20 hover:bg-error-container/30 transition-colors">
+<td class="py-4 px-4 text-center">
+<div class="w-6 h-6 mx-auto rounded-full bg-error text-on-error flex items-center justify-center">
+<span class="material-symbols-outlined text-sm font-bold">close</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-3">
+<img class="w-12 h-12 rounded-lg object-cover bg-surface-container flex-shrink-0 grayscale" data-alt="Exclusive Starbucks Reserve Roastery Tokyo Sakura cherry blossom stainless steel tumbler bottle, soft pink and bronze finish" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDF5YaTxysxhJiFtu8gCN_-KinWI6I0ErxAp9egmeRGxBgsm46FdTupjL4nynUebZPqUeIpjdQ1guKI_-7hJd_SUpiuFH6uSI3TEYKPbrOpWsIH5QGXl2QdMo6pB8_8oEuym6xQGqgJIm2qZgS4vS5Ql0xGagjh8J0cupwMwicsODgy0Bhg6UireUfRE4aUVv3WgL2uI7Jn3i4YImSJVKQ4TwKjTIUZsMSz14hK0mA"/>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-body-lg font-semibold truncate line-through text-outline">Starbucks Tokyo Roastery Tumbler</span>
+<span class="font-label-sm text-label-sm text-error font-medium">SKU: JPN-MD-9912 · Sakura Limited Ed.</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Starbucks Nakameguro</span>
+<span class="font-body-sm text-body-sm text-error">Stok Habis di Tokyo Area</span>
+</div>
+</td>
+<td class="py-4 px-3 text-center">
+<span class="font-numeric-code text-body-md font-semibold px-2.5 py-1 bg-surface-container rounded-lg">4</span>
+</td>
+<td class="py-4 px-3 text-center">
+<span class="font-numeric-code text-body-md font-semibold text-error px-2.5 py-1 bg-error-container rounded-lg">0</span>
+</td>
+<td class="py-4 px-4 text-right">
+<div class="flex flex-col items-end">
+<span class="font-numeric-code text-body-md font-bold text-outline">¥4.950</span>
+<span class="font-label-sm text-[10px] text-error">Tidak Terbeli</span>
+</div>
+</td>
+<td class="py-4 px-4 text-center">
+<div class="flex flex-col items-center gap-1">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-error text-on-error font-label-sm text-[10px] font-bold">
+                      OUT OF STOCK
+                    </span>
+<button class="px-2.5 py-1 bg-error-container text-on-error-container hover:bg-error hover:text-on-error font-label-sm text-label-sm rounded-lg transition-colors font-semibold shadow-xs">
+                      Refund Penuh Baris (4 Order)
+                    </button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Floating Bulk Action Bar (Docked at Bottom of Matrix) -->
+<div class="p-4 bg-surface-container-low flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<span class="font-label-md text-label-md text-on-surface-variant">Aksi Global Shopper:</span>
+<button class="px-3.5 py-2 bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md rounded-lg flex items-center gap-1.5 shadow-sm transition-colors">
+<span class="material-symbols-outlined text-base text-primary">picture_as_pdf</span>
+              Export Checklist PDF
+            </button>
+<button class="px-3.5 py-2 bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md rounded-lg flex items-center gap-1.5 shadow-sm transition-colors">
+<span class="material-symbols-outlined text-base text-tertiary">edit_note</span>
+              Input Kurs Aktual Nota
+            </button>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-5 py-2.5 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl flex items-center gap-2 shadow-md transition-all">
+<span class="material-symbols-outlined text-lg">flight_takeoff</span>
+              Update Status Trip ke IN_TRANSIT
+            </button>
+</div>
+</div>
+</div>
+<!-- Quick Tool: Input Ongkir Domestik & Resi (SH-3) -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-base">local_shipping</span>
+</div>
+<div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Input Ongkir &amp; Resi Domestik (SH-3)</span>
+<p class="font-body-sm text-body-sm text-outline">Akses cepat penagihan ongkir aktual &amp; input nomor resi kurir saat paket berstatus ARRIVED di Hub Jakarta.</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded bg-surface-container text-outline font-label-sm text-label-sm">Batch: ARRIVED Ready</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2">
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Pilih No. Pesanan</label>
+<div class="bg-surface-container-low px-3 py-2 rounded-lg flex items-center justify-between">
+<span class="font-numeric-code text-body-sm text-on-surface">#TITIP-TYO-8819 (Rian P.)</span>
+<span class="material-symbols-outlined text-outline text-sm">expand_more</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Ekspedisi</label>
+<div class="bg-surface-container-low px-3 py-2 rounded-lg flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface">JNE - Reguler</span>
+<span class="material-symbols-outlined text-outline text-sm">expand_more</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Ongkir Aktual (Rp)</label>
+<input class="bg-surface-container-low px-3 py-2 rounded-lg text-on-surface font-numeric-currency text-body-sm focus:outline-none" type="text" value="28.000"/>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Nomor Resi / AWB</label>
+<div class="flex gap-2">
+<input class="w-full bg-surface-container-low px-3 py-2 rounded-lg text-on-surface font-numeric-code text-body-sm focus:outline-none" placeholder="Contoh: JNE88290123" type="text"/>
+<button class="px-4 py-2 bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary rounded-lg font-label-sm text-label-sm font-semibold transition-colors flex-shrink-0">
+                Simpan
+              </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Drawer / Inspector: Antrean Verifikasi Pembayaran (PY-3) -->
+<div class="lg:col-span-4 flex flex-col gap-4" id="verification-drawer">
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col gap-4">
+<!-- Header Drawer -->
+<div class="flex items-center justify-between pb-3 border-b border-surface-container">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-xl">fact_check</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Antrean Review Pembayaran</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-numeric-code text-label-sm font-bold">
+            1 dari 5
+          </span>
+</div>
+<!-- Current Order in Focus -->
+<div class="flex flex-col gap-3">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-numeric-code text-label-lg font-bold text-primary">#TITIP-TYO-8821</span>
+<span class="font-body-md text-body-md font-semibold text-on-surface">Adinda Maharani</span>
+<span class="font-body-sm text-body-sm text-outline">Metode: Manual Transfer BCA</span>
+</div>
+<span class="px-2 py-1 bg-surface-container text-on-surface-variant font-label-sm text-[11px] rounded">
+              Paid At: 10:14 WIB
+            </span>
+</div>
+<!-- Matching Amount Breakdown -->
+<div class="bg-surface-container-low p-3.5 rounded-xl flex flex-col gap-2">
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Subtotal Tagihan Belanja</span>
+<span class="font-numeric-code text-body-sm text-on-surface">Rp649.000</span>
+</div>
+<div class="flex justify-between items-center text-primary font-semibold">
+<span class="font-body-sm text-body-sm">Kode Unik 3-Digit (Wajib Cocok)</span>
+<span class="font-numeric-code text-body-sm">+714</span>
+</div>
+<div class="h-[1px] bg-surface-container"></div>
+<div class="flex justify-between items-center">
+<span class="font-label-md text-label-md text-on-surface font-bold">Total Wajib Ditransfer:</span>
+<span class="font-numeric-currency text-headline-sm text-secondary font-bold">Rp649.714</span>
+</div>
+</div>
+<!-- Proof Preview Area with Zoom Functionality -->
+<div class="flex flex-col gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-semibold">Foto Bukti Transfer Pelanggan</span>
+<div class="relative group rounded-xl overflow-hidden bg-surface-container h-64 flex items-center justify-center cursor-zoom-in">
+<img class="w-full h-full object-cover" data-alt="Smartphone mobile banking payment confirmation receipt screenshot on white background showing bank transfer successful transfer status with nominal 649714 rupiah" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDFU1IeJ8cEgdbw4MCR79IlKDE9NXkjsNcXbyM9SFs_MaxIcuvgnAlFduauiugmXpKLibw16O9yFGLTk8pN2YBiZPZSCrvCwFofPEbMgRqutUIqEDuJBZwr3PTgGCAmU3iBd0JaOzXWP8aOYke3q2XYwl-zBNwpWz4YbN-GxEpPUUGB4V8jUTM9PB_EvahRk84i8O6qnkStZTsYG9LU82xwJqgrzgdNOr5zYf9RRpw"/>
+<div class="absolute inset-0 bg-inverse-surface/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+<span class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-sm text-label-sm font-semibold flex items-center gap-1 shadow-md">
+<span class="material-symbols-outlined text-sm">zoom_in</span> Perbesar Struk
+                </span>
+</div>
+</div>
+<div class="flex items-center justify-between text-outline font-body-sm text-body-sm px-1">
+<span>BCA Mobile m-Transfer</span>
+<span class="font-numeric-code">Ref: 9942019882</span>
+</div>
+</div>
+<!-- Verification Actions (One-Click) -->
+<div class="flex flex-col gap-2 pt-2">
+<button class="w-full py-3 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl flex items-center justify-center gap-2 shadow-md transition-all">
+<span class="material-symbols-outlined text-lg">verified</span>
+              Konfirmasi Pembayaran (Cocok Rp649.714)
+            </button>
+<!-- Reject with Reason dropdown toggle -->
+<div class="relative">
+<button class="w-full py-2.5 bg-surface-container-low hover:bg-surface-container text-error font-label-md text-label-md rounded-xl flex items-center justify-center gap-2 transition-colors" onclick="document.getElementById('reject-reasons').classList.toggle('hidden')">
+<span class="material-symbols-outlined text-base">cancel</span>
+                Tolak dengan Alasan...
+              </button>
+<div class="hidden absolute bottom-full left-0 right-0 mb-1 bg-surface-container-lowest rounded-xl shadow-xl p-2 z-30 flex flex-col gap-1 border border-surface-container" id="reject-reasons">
+<span class="font-label-sm text-label-sm text-outline px-3 py-1 uppercase">Pilih Alasan Penolakan:</span>
+<button class="text-left px-3 py-2 rounded-lg text-body-sm text-on-surface hover:bg-error-container hover:text-on-error-container transition-colors">
+                  1. Nominal Tidak Cocok (Kurang/Tanpa Kode Unik)
+                </button>
+<button class="text-left px-3 py-2 rounded-lg text-body-sm text-on-surface hover:bg-error-container hover:text-on-error-container transition-colors">
+                  2. Gambar Struk Buram / Tidak Terbaca
+                </button>
+<button class="text-left px-3 py-2 rounded-lg text-body-sm text-on-surface hover:bg-error-container hover:text-on-error-container transition-colors">
+                  3. Rekening Tujuan Bukan Escrow TitipGo
+                </button>
+</div>
+</div>
+</div>
+<!-- Queue Navigator -->
+<div class="flex items-center justify-between pt-2 border-t border-surface-container">
+<button class="text-outline hover:text-on-surface font-label-sm text-label-sm flex items-center gap-1" disabled="">
+<span class="material-symbols-outlined text-sm">arrow_back</span> Sebelumnya
+            </button>
+<span class="font-numeric-code text-body-sm text-outline">1 / 5 Menunggu</span>
+<button class="text-primary hover:underline font-label-sm text-label-sm flex items-center gap-1 font-semibold">
+              Berikutnya <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Quick FX Currency Calculator Widget -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Kalkulator Cepat Jastip</span>
+<span class="material-symbols-outlined text-outline text-lg">calculate</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="flex-1 bg-surface-container-low px-3 py-2 rounded-lg flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-outline">JPY ¥</span>
+<input class="w-full bg-transparent font-numeric-code text-body-md text-on-surface focus:outline-none" type="number" value="1500"/>
+</div>
+<span class="text-outline font-bold">=</span>
+<div class="flex-1 bg-surface-container-low px-3 py-2 rounded-lg flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-outline">IDR Rp</span>
+<input class="w-full bg-transparent font-numeric-code text-body-md text-primary font-bold focus:outline-none" readonly="" type="text" value="156.300"/>
+</div>
+</div>
+<span class="font-body-sm text-body-sm text-outline">Termasuk formula markup jastip 5% + Pajak Masuk standar.</span>
+</div>
+</div>
+</div>
+<!-- Modal FIFO Shortage Allocation (AD-6) -->
+<div class="hidden fixed inset-0 z-50 bg-inverse-surface/60 backdrop-blur-xs flex items-center justify-center p-4" id="fifo-modal">
+<div class="bg-surface-container-lowest max-w-2xl w-full rounded-2xl shadow-2xl p-6 flex flex-col gap-5">
+<div class="flex items-center justify-between pb-3 border-b border-surface-container">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center font-bold">
+            FIFO
+          </div>
+<div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Alokasi Otomatis Kekurangan (AD-6)</span>
+<p class="font-body-sm text-body-sm text-outline">Tokyo Banana Box of 8 (Target 10 · Terbeli 8 · Kekurangan 2)</p>
+</div>
+</div>
+<button class="text-outline hover:text-on-surface p-1" onclick="document.getElementById('fifo-modal').classList.add('hidden')">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<div class="p-3 bg-secondary-fixed/30 rounded-xl text-on-secondary-fixed-variant font-body-sm text-body-sm flex items-start gap-2">
+<span class="material-symbols-outlined text-secondary text-base mt-0.5">info</span>
+<span>Aturan AD-6: Barang diprioritaskan bagi pemesan yang membayar lebih awal (<code class="font-numeric-code font-bold">paid_at ASC</code>). Pemesan dengan waktu bayar paling akhir secara otomatis dibatalkan dan direfund.</span>
+</div>
+<div class="overflow-hidden rounded-xl bg-surface-container-low">
+<table class="w-full text-left border-collapse text-body-sm">
+<thead>
+<tr class="text-outline font-label-sm text-label-sm border-b border-surface-container">
+<th class="py-2.5 px-3">Order ID</th>
+<th class="py-2.5 px-3">Pembeli</th>
+<th class="py-2.5 px-3">Waktu Bayar (paid_at)</th>
+<th class="py-2.5 px-3 text-center">Qty</th>
+<th class="py-2.5 px-3 text-right">Status Alokasi</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container font-numeric-code">
+<tr class="text-on-surface">
+<td class="py-2.5 px-3 font-semibold text-primary">#TITIP-TYO-8801</td>
+<td class="py-2.5 px-3 font-body-sm">Maya Safitri</td>
+<td class="py-2.5 px-3 text-outline">15 Des, 08:12 WIB</td>
+<td class="py-2.5 px-3 text-center font-bold">4</td>
+<td class="py-2.5 px-3 text-right">
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-primary font-bold text-label-sm">TERPENUHI</span>
+</td>
+</tr>
+<tr class="text-on-surface">
+<td class="py-2.5 px-3 font-semibold text-primary">#TITIP-TYO-8805</td>
+<td class="py-2.5 px-3 font-body-sm">Dimas Anggara</td>
+<td class="py-2.5 px-3 text-outline">15 Des, 09:40 WIB</td>
+<td class="py-2.5 px-3 text-center font-bold">4</td>
+<td class="py-2.5 px-3 text-right">
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-primary font-bold text-label-sm">TERPENUHI</span>
+</td>
+</tr>
+<!-- Cutoff line due to insufficient stock -->
+<tr class="bg-error-container/30 text-on-surface">
+<td class="py-2.5 px-3 font-semibold text-error">#TITIP-TYO-8818</td>
+<td class="py-2.5 px-3 font-body-sm">Bambang S.</td>
+<td class="py-2.5 px-3 text-outline">16 Des, 14:20 WIB</td>
+<td class="py-2.5 px-3 text-center font-bold text-error">2</td>
+<td class="py-2.5 px-3 text-right">
+<span class="px-2 py-0.5 rounded bg-error text-on-error font-bold text-label-sm">DI-REFUND (KUOTA HABIS)</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="flex items-center justify-between pt-2">
+<span class="font-body-sm text-body-sm text-outline">Sistem akan membuat draft refund wallet Rp255.000 ke Bambang S.</span>
+<div class="flex gap-2">
+<button class="px-4 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-colors" onclick="document.getElementById('fifo-modal').classList.add('hidden')">
+            Batal
+          </button>
+<button class="px-4 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-on-primary-fixed-variant transition-colors shadow-sm" onclick="document.getElementById('fifo-modal').classList.add('hidden')">
+            Terapkan &amp; Eksekusi Refund
+          </button>
+</div>
+</div>
+</div>
+</div>
+</div></div></main></div></body></html>
