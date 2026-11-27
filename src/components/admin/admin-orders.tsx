@@ -59,6 +59,7 @@ export function AdminOrdersView() {
     confirmPayment,
     rejectPayment,
     setOrderStatus,
+    bulkSetOrderStatus,
     setShipping,
     markShipped,
     markDelivered,
@@ -68,6 +69,7 @@ export function AdminOrdersView() {
   const [statusFilter, setStatusFilter] = useState<"all" | OrderStatus>("all");
   const [tripFilter, setTripFilter] = useState("all");
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
+  const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
 
   useEffect(() => {
     setQuery(searchParams.get("q") ?? "");
@@ -149,11 +151,65 @@ export function AdminOrdersView() {
           <p className="text-[8.5px] text-ink-faint">Klik baris untuk membuka detail dan aksi status.</p>
         </div>
 
+        {selectedCodes.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-brand-soft/60 px-4 py-2.5">
+            <span className="text-[9px] font-bold text-brand">{selectedCodes.length} order dipilih</span>
+            <AdminButton
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                bulkSetOrderStatus(selectedCodes, "PURCHASING");
+                setSelectedCodes([]);
+              }}
+            >
+              <PackageCheck className="h-3 w-3" /> Mulai Belanja
+            </AdminButton>
+            <AdminButton
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                bulkSetOrderStatus(selectedCodes, "IN_TRANSIT");
+                setSelectedCodes([]);
+              }}
+            >
+              <Check className="h-3 w-3" /> Kirim IN_TRANSIT
+            </AdminButton>
+            <AdminButton
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                bulkSetOrderStatus(selectedCodes, "ARRIVED");
+                setSelectedCodes([]);
+              }}
+            >
+              <Truck className="h-3 w-3" /> Tandai Tiba
+            </AdminButton>
+            <button type="button" onClick={() => setSelectedCodes([])} className="ml-auto text-[8.5px] font-semibold text-ink-faint hover:text-ink">
+              Bersihkan
+            </button>
+          </div>
+        )}
+
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left">
+          <table className="w-full min-w-[940px] text-left">
             <thead>
               <tr className="border-b border-line bg-surface-low/70 text-[8px] uppercase tracking-wider text-ink-muted">
-                <th className="px-3 py-2.5 font-bold">Order</th>
+                <th className="w-9 px-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    checked={orders.length > 0 && orders.every((order) => selectedCodes.includes(order.code))}
+                    onChange={() =>
+                      setSelectedCodes(
+                        orders.length > 0 && orders.every((order) => selectedCodes.includes(order.code))
+                          ? []
+                          : orders.map((order) => order.code),
+                      )
+                    }
+                    className="h-3.5 w-3.5 accent-teal-700"
+                    aria-label="Pilih semua order"
+                  />
+                </th>
+                <th className="px-2 py-2.5 font-bold">Order</th>
                 <th className="px-2 py-2.5 font-bold">Buyer & Trip</th>
                 <th className="px-2 py-2.5 font-bold">Barang</th>
                 <th className="w-[110px] px-2 py-2.5 font-bold">Nilai</th>
@@ -165,7 +221,7 @@ export function AdminOrdersView() {
             <tbody>
               {orders.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-14 text-center">
+                  <td colSpan={8} className="px-4 py-14 text-center">
                     <p className="text-[11px] font-bold text-ink">Tidak ada order yang cocok</p>
                     <p className="mt-1 text-[9px] text-ink-faint">Coba ubah filter status, trip, atau kata kunci.</p>
                   </td>
@@ -181,7 +237,22 @@ export function AdminOrdersView() {
                       onClick={() => setSelectedCode(order.code)}
                       className="cursor-pointer border-b border-line/70 transition hover:bg-surface-low/70"
                     >
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={selectedCodes.includes(order.code)}
+                          onChange={() =>
+                            setSelectedCodes((current) =>
+                              current.includes(order.code)
+                                ? current.filter((code) => code !== order.code)
+                                : [...current, order.code],
+                            )
+                          }
+                          className="h-3.5 w-3.5 accent-teal-700"
+                          aria-label={`Pilih order ${order.code}`}
+                        />
+                      </td>
+                      <td className="px-2 py-2.5">
                         <p className="text-[10px] font-black tracking-wide text-brand">#{order.code}</p>
                         <p className="mt-0.5 text-[8px] text-ink-faint">{formatDate(order.createdAt)}</p>
                         <p className="mt-0.5 text-[8px] text-ink-muted">{order.handoverMethod === "pickup" ? "Pickup hub" : order.shipment.courier ?? "Kurir belum dipilih"}</p>
@@ -286,7 +357,7 @@ function OrderDetailModal({
   onDelivered: () => void;
   notify: (message: string, description?: string) => void;
 }) {
-  const { state } = useJastip();
+  const { state, revokeReceipt } = useJastip();
   const [rejectType, setRejectType] = useState<"items" | "shipping" | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [courier, setCourier] = useState("JNE Reguler");
@@ -428,8 +499,22 @@ function OrderDetailModal({
                 <div>
                   <p className="text-[7.5px] font-bold uppercase tracking-wider text-ink-muted">Kuitansi</p>
                   <p className="tnum text-[8.5px] font-semibold text-ink">{order.receipt.receiptNo}</p>
+                  {order.receipt.revokedAt && (
+                    <p className="text-[7.5px] text-rose-500">Tautan verifikasi dicabut</p>
+                  )}
                 </div>
-                <span className="rounded-full bg-brand px-1.5 py-0.5 text-[7px] font-black uppercase text-white">Lunas</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="rounded-full bg-brand px-1.5 py-0.5 text-[7px] font-black uppercase text-white">Lunas</span>
+                  {!order.receipt.revokedAt && (
+                    <button
+                      type="button"
+                      onClick={() => revokeReceipt(order.code)}
+                      className="rounded border border-line bg-card px-1.5 py-0.5 text-[7px] font-bold text-rose-600 hover:border-rose-200"
+                    >
+                      Cabut tautan
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>

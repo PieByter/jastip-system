@@ -11,7 +11,8 @@ import {
   type ReactNode,
 } from "react";
 import { DEMO_ADDRESS, SEED_STATE } from "@/lib/data";
-import { formatIDR } from "@/lib/format";
+import { formatDateRange, formatIDR } from "@/lib/format";
+import { canTransition } from "@/lib/status";
 import type {
   Address,
   AppState,
@@ -26,6 +27,7 @@ import type {
   Payment,
   PaymentType,
   Receipt,
+  RequestEvidence,
   Settings,
   Trip,
   TripDraft,
@@ -41,6 +43,8 @@ type ProofInput = {
 
 type Toast = { id: number; message: string; description?: string };
 
+type CartIssue = { key: string; itemName: string; message: string };
+
 type JastipContextValue = {
   state: AppState;
   hydrated: boolean;
@@ -52,6 +56,7 @@ type JastipContextValue = {
   cartSubtotal: number;
   cartFee: number;
   cartTotal: number;
+  cartIssues: CartIssue[];
   cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
   authOpen: boolean;
@@ -82,8 +87,15 @@ type JastipContextValue = {
   ) => void;
   confirmPayment: (code: string, type: PaymentType) => void;
   rejectPayment: (code: string, type: PaymentType, reason: string) => void;
-  setFulfillmentByItem: (tripId: string, itemId: string, status: OrderItem["fulfillmentStatus"]) => void;
+  setFulfillmentByItem: (tripId: string, itemId: string, status: OrderItem["fulfillmentStatus"], variantLabel?: string) => void;
+  updateOrderItemActual: (
+    orderCode: string,
+    orderItemId: string,
+    input: { purchasedQty?: number; actualPriceForeign?: number; status?: OrderItem["fulfillmentStatus"] },
+  ) => void;
+  allocateShortage: (tripId: string, itemId: string, variantLabel: string | undefined, actualQty: number) => void;
   setOrderStatus: (code: string, status: Order["status"], note?: string) => void;
+  bulkSetOrderStatus: (codes: string[], status: Order["status"], note?: string) => void;
   setShipping: (
     code: string,
     input: { cost: number; courier?: string; trackingNo?: string; note?: string; method?: HandoverMethod },
@@ -92,7 +104,11 @@ type JastipContextValue = {
   markDelivered: (code: string) => void;
   setTripInTransit: (tripId: string) => void;
   requestCancellation: (code: string, reason: string) => void;
-  submitClaim: (code: string, reason: string, description: string) => void;
+  submitClaim: (
+    code: string,
+    input: { orderItemId: string; reason: string; description: string; evidence: RequestEvidence[] },
+  ) => void;
+  revokeReceipt: (orderCode: string) => void;
   createItem: (draft: ItemDraft) => string;
   updateItem: (id: string, patch: Partial<Item>) => void;
   toggleItemActive: (id: string) => void;
@@ -335,6 +351,26 @@ export function JastipProvider({ children }: { children: ReactNode }) {
   const cartSubtotal = cartLines.reduce((total, entry) => total + entry.lineTotal, 0);
   const cartFee = Math.round((cartSubtotal * state.settings.defaultFeePct) / 100);
   const cartTotal = cartSubtotal + cartFee;
+  const cartIssues: CartIssue[] = cartLines.flatMap(({ line, item, variantLabel }) => {
+    const trip = state.trips.find((entry) => entry.id === item.tripId);
+    const keyBase = `${item.id}:${line.variantId ?? "default"}`;
+    const issues: CartIssue[] = [];
+    if (!item.isActive || item.deletedAt) {
+      issues.push({ key: `${keyBase}:inactive`, itemName: item.name, message: "Item sudah dinonaktifkan admin." });
+    }
+    if (!trip || trip.status !== "open") {
+      issues.push({ key: `${keyBase}:trip`, itemName: item.name, message: "Trip sudah ditutup / tidak menerima order baru." });
+    }
+    const remaining = Math.max(0, item.quota - item.sold);
+    if (line.qty > remaining) {
+      issues.push({
+        key: `${keyBase}:quota`,
+        itemName: `${item.name}${variantLabel ? ` (${variantLabel})` : ""}`,
+        message: `Qty di keranjang ${line.qty} melebihi sisa kuota ${remaining}.`,
+      });
+    }
+    return issues;
+  });
 
   const openAuth = useCallback(() => setAuthOpen(true), []);
   const closeAuth = useCallback(() => setAuthOpen(false), []);
@@ -813,7 +849,7 @@ export function JastipProvider({ children }: { children: ReactNode }) {
   );
 
   const setFulfillmentByItem = useCallback(
-    (tripId: string, itemId: string, status: OrderItem["fulfillmentStatus"]) => {
+    (tripId: string, itemId: string, status: OrderItem["fulfillmentStatus"], variantLabel?: string) => {
       setState((current) => {
         const orders = current.orders.map((order) => {
           if (order.tripId !== tripId) return order;
@@ -821,7 +857,7 @@ export function JastipProvider({ children }: { children: ReactNode }) {
           return {
             ...order,
             items: order.items.map((item) =>
-              item.itemId === itemId
+              item.itemId === itemId && (variantLabel === undefined || item.variantLabel === variantLabel)
                 ? {
                     ...item,
                     fulfillmentStatus: status,
@@ -842,8 +878,8 @@ export function JastipProvider({ children }: { children: ReactNode }) {
             action: "fulfillment.update",
             entity: "order",
             entityId: tripId,
-            summary: `Checklist belanja: item ${current.items.find((item) => item.id === itemId)?.name ?? itemId} ditandai ${status}.`,
-            diff: { itemId, status },
+            summary: `Checklist belanja: item ${current.items.find((item) => item.id === itemId)?.name ?? itemId}${variantLabel ? ` (${variantLabel})` : ""} ditandai ${status}.`,
+            diff: { itemId, variantLabel, status },
           },
         );
       });
@@ -851,8 +887,148 @@ export function JastipProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const updateOrderItemActual = useCallback(
+    (
+      orderCode: string,
+      orderItemId: string,
+      input: { purchasedQty?: number; actualPriceForeign?: number; status?: OrderItem["fulfillmentStatus"] },
+    ) => {
+      setState((current) => {
+        let summary = "";
+        const orders = current.orders.map((order) => {
+          if (order.code !== orderCode) return order;
+          const target = order.items.find((item) => item.id === orderItemId);
+          if (!target) return order;
+          const purchasedQty =
+            input.purchasedQty === undefined
+              ? target.purchasedQty
+              : Math.min(target.qty, Math.max(0, Math.round(input.purchasedQty)));
+          const status: OrderItem["fulfillmentStatus"] =
+            input.status ??
+            (purchasedQty === undefined
+              ? target.fulfillmentStatus
+              : purchasedQty <= 0
+                ? "unavailable"
+                : purchasedQty >= target.qty
+                  ? "purchased"
+                  : "substituted");
+          summary = `${target.nameSnapshot}: ${purchasedQty ?? 0}/${target.qty} pcs · harga aktual ${input.actualPriceForeign ?? target.actualPriceForeign ?? "-"} ${target.currency}.`;
+          const updated = appendEvent(
+            {
+              ...order,
+              items: order.items.map((item) =>
+                item.id === orderItemId
+                  ? {
+                      ...item,
+                      purchasedQty,
+                      actualPriceForeign:
+                        input.actualPriceForeign === undefined
+                          ? item.actualPriceForeign
+                          : Math.max(0, input.actualPriceForeign),
+                      fulfillmentStatus: status,
+                    }
+                  : item,
+              ),
+            },
+            "allocation",
+            "Qty & Harga Aktual Diperbarui",
+            summary,
+            "Nadya Pratiwi",
+          );
+          return updated;
+        });
+        return appendAudit(
+          { ...current, orders },
+          {
+            action: "fulfillment.actual",
+            entity: "order",
+            entityId: orderCode,
+            summary: summary || `Update qty/harga aktual order #${orderCode}.`,
+            diff: { orderItemId, ...input },
+          },
+        );
+      });
+      notify("Qty dan harga aktual disimpan.");
+    },
+    [notify],
+  );
+
+  const allocateShortage = useCallback(
+    (tripId: string, itemId: string, variantLabel: string | undefined, actualQty: number) => {
+      setState((current) => {
+        const candidates = current.orders
+          .filter((order) => order.tripId === tripId && ["PAID", "PURCHASING", "IN_TRANSIT", "ARRIVED"].includes(order.status))
+          .flatMap((order) =>
+            order.items
+              .filter((item) => item.itemId === itemId && (variantLabel === undefined || item.variantLabel === variantLabel))
+              .map((item) => ({ order, item })),
+          )
+          .sort((a, b) => new Date(a.order.paidAt ?? a.order.createdAt).getTime() - new Date(b.order.paidAt ?? b.order.createdAt).getTime());
+        let remaining = Math.max(0, Math.round(actualQty));
+        const allocationByLine = new Map<string, { qty: number; status: OrderItem["fulfillmentStatus"] }>();
+        for (const { item } of candidates) {
+          const allocated = Math.min(item.qty, remaining);
+          remaining -= allocated;
+          allocationByLine.set(item.id, {
+            qty: allocated,
+            status:
+              allocated <= 0
+                ? "unavailable"
+                : allocated >= item.qty
+                  ? "purchased"
+                  : "substituted",
+          });
+        }
+        const orders = current.orders.map((order) => {
+          if (order.tripId !== tripId) return order;
+          let touched = false;
+          const items = order.items.map((item) => {
+            const allocation = allocationByLine.get(item.id);
+            if (!allocation) return item;
+            touched = true;
+            return { ...item, purchasedQty: allocation.qty, fulfillmentStatus: allocation.status };
+          });
+          if (!touched) return order;
+          const shortLines = items.filter((item) => allocationByLine.has(item.id) && (allocationByLine.get(item.id)?.qty ?? 0) < item.qty);
+          if (shortLines.length === 0) return { ...order, items };
+          return appendEvent(
+            { ...order, items },
+            "allocation",
+            "Alokasi Kekurangan Barang",
+            shortLines
+              .map((item) => `${item.nameSnapshot}${item.variantLabel ? ` (${item.variantLabel})` : ""}: dialokasikan ${allocationByLine.get(item.id)?.qty ?? 0} dari ${item.qty} pcs. Kekurangan diproses refund manual.`)
+              .join(" · "),
+            "Nadya Pratiwi",
+          );
+        });
+        const itemName = current.items.find((item) => item.id === itemId)?.name ?? itemId;
+        return appendAudit(
+          { ...current, orders },
+          {
+            action: "fulfillment.allocate",
+            entity: "order",
+            entityId: tripId,
+            summary: `Alokasi FIFO ${itemName}${variantLabel ? ` (${variantLabel})` : ""}: stok aktual ${actualQty} pcs.`,
+            diff: { itemId, variantLabel, actualQty },
+          },
+        );
+      });
+      notify("Alokasi kekurangan disimpan.", "Baris yang tidak kebagian ditandai dan perlu refund manual.");
+    },
+    [notify],
+  );
+
   const setOrderStatus = useCallback(
     (code: string, status: Order["status"], note?: string) => {
+      const target = state.orders.find((order) => order.code === code);
+      if (!target) return;
+      if (!canTransition(target.status, status)) {
+        notify(
+          "Transisi status tidak valid.",
+          `${target.status.replaceAll("_", " ")} → ${status.replaceAll("_", " ")} tidak diizinkan oleh state machine.`,
+        );
+        return;
+      }
       setState((current) => {
         let releasedItems = current.items;
         const orders = current.orders.map((order) => {
@@ -903,7 +1079,67 @@ export function JastipProvider({ children }: { children: ReactNode }) {
       });
       notify(`Status order diperbarui menjadi ${status.replaceAll("_", " ").toLowerCase()}.`);
     },
-    [notify],
+    [notify, state.orders],
+  );
+
+  const bulkSetOrderStatus = useCallback(
+    (codes: string[], status: Order["status"], note?: string) => {
+      const codeSet = new Set(codes);
+      const eligibleCount = state.orders.filter((order) => {
+        if (!codeSet.has(order.code)) return false;
+        if (!canTransition(order.status, status)) return false;
+        if (status === "IN_TRANSIT" && order.items.some((item) => item.fulfillmentStatus === "pending")) return false;
+        return true;
+      }).length;
+      let updated = 0;
+      setState((current) => {
+        const orders = current.orders.map((order) => {
+          if (!codeSet.has(order.code)) return order;
+          if (!canTransition(order.status, status)) return order;
+          if (status === "IN_TRANSIT" && order.items.some((item) => item.fulfillmentStatus === "pending")) {
+            return order;
+          }
+          updated += 1;
+          const label =
+            status === "PURCHASING"
+              ? "Shopper mulai berbelanja"
+              : status === "IN_TRANSIT"
+                ? "Paket dalam perjalanan internasional"
+                : status === "ARRIVED"
+                  ? "Barang tiba di sortir hub Jakarta"
+                  : status === "COMPLETED"
+                    ? "Order selesai"
+                    : "Status order diperbarui";
+          const type: Order["events"][number]["type"] =
+            status === "PURCHASING"
+              ? "purchasing"
+              : status === "IN_TRANSIT"
+                ? "in_transit"
+                : status === "ARRIVED"
+                  ? "arrived"
+                  : status === "COMPLETED"
+                    ? "completed"
+                    : "created";
+          return appendEvent({ ...order, status }, type, label, note, "Nadya Pratiwi");
+        });
+        if (updated === 0) return current;
+        return appendAudit(
+          { ...current, orders },
+          {
+            action: "order.bulk_status",
+            entity: "order",
+            entityId: codes.join(","),
+            summary: `Bulk update ${updated} order ke ${status.replaceAll("_", " ")}.`,
+            diff: { codes, to: status, note },
+          },
+        );
+      });
+      notify(
+        eligibleCount > 0 ? `${eligibleCount} order diperbarui.` : "Tidak ada order yang memenuhi syarat.",
+        status === "IN_TRANSIT" ? "Order dengan baris belum resolve dilewati otomatis." : undefined,
+      );
+    },
+    [notify, state.orders],
   );
 
   const setShipping = useCallback(
@@ -911,6 +1147,7 @@ export function JastipProvider({ children }: { children: ReactNode }) {
       setState((current) => {
         const orders = current.orders.map((order) => {
           if (order.code !== code) return order;
+          if (!["ARRIVED", "AWAITING_SHIPPING_PAYMENT"].includes(order.status)) return order;
           const method = input.method ?? order.handoverMethod;
           const isPickup = method === "pickup";
           const payments = order.payments.some((payment) => payment.type === "shipping")
@@ -977,6 +1214,12 @@ export function JastipProvider({ children }: { children: ReactNode }) {
         const orders = current.orders.map((order) => {
           if (order.code !== code) return order;
           if (order.status === "SHIPPED") return order;
+          if (order.status !== "READY_TO_HANDOVER") return order;
+          const confirmedTotal = order.payments
+            .filter((payment) => payment.status === "confirmed")
+            .reduce((sum, payment) => sum + payment.amount, 0);
+          const requiredTotal = order.total + (order.shippingCost ?? 0);
+          if (confirmedTotal < requiredTotal) return order;
           return appendEvent(
             {
               ...order,
@@ -1016,6 +1259,7 @@ export function JastipProvider({ children }: { children: ReactNode }) {
         const orders = current.orders.map((order) => {
           if (order.code !== code) return order;
           if (order.status === "DELIVERED") return order;
+          if (order.status !== "SHIPPED") return order;
           return appendEvent(
             {
               ...order,
@@ -1119,28 +1363,65 @@ export function JastipProvider({ children }: { children: ReactNode }) {
   );
 
   const submitClaim = useCallback(
-    (code: string, reason: string, description: string) => {
+    (
+      code: string,
+      input: { orderItemId: string; reason: string; description: string; evidence: RequestEvidence[] },
+    ) => {
       setState((current) => ({
         ...current,
         orders: current.orders.map((order) => {
           if (order.code !== code) return order;
+          if (order.status !== "DELIVERED") return order;
+          const alreadyActive = order.requests.some(
+            (request) =>
+              request.type === "claim" &&
+              request.orderItemId === input.orderItemId &&
+              (request.status === "open" || request.status === "approved"),
+          );
+          if (alreadyActive) return order;
+          const line = order.items.find((item) => item.id === input.orderItemId);
           const request: OrderRequest = {
             id: randomId("req"),
             type: "claim",
             status: "open",
-            reason,
-            description,
+            orderItemId: input.orderItemId,
+            reason: input.reason,
+            description: input.description,
+            evidence: input.evidence,
             createdAt: new Date().toISOString(),
           };
           return appendEvent(
             { ...order, requests: [...order.requests, request] },
             "claim",
             "Klaim Penggantian Diajukan",
-            `${reason}. ${description}`,
+            `${line?.nameSnapshot ?? input.orderItemId}: ${input.reason}. ${input.description} · ${input.evidence.length} bukti.`,
           );
         }),
       }));
       notify("Klaim terkirim.", "Tim akan meninjau bukti dan memberi keputusan maksimal 2x24 jam.");
+    },
+    [notify],
+  );
+
+  const revokeReceipt = useCallback(
+    (orderCode: string) => {
+      setState((current) => {
+        const orders = current.orders.map((order) =>
+          order.code === orderCode && order.receipt && !order.receipt.revokedAt
+            ? { ...order, receipt: { ...order.receipt, revokedAt: new Date().toISOString() } }
+            : order,
+        );
+        return appendAudit(
+          { ...current, orders },
+          {
+            action: "receipt.revoke",
+            entity: "order",
+            entityId: orderCode,
+            summary: `Cabut tautan verifikasi kuitansi order #${orderCode}.`,
+          },
+        );
+      });
+      notify("Tautan verifikasi kuitansi dicabut.");
     },
     [notify],
   );
@@ -1166,6 +1447,7 @@ export function JastipProvider({ children }: { children: ReactNode }) {
             sold: variant.sold ?? 0,
           }),
         );
+        const images = draft.images?.filter(Boolean).length ? draft.images.filter(Boolean) : [draft.image];
         const item: Item = {
           id,
           slug,
@@ -1185,7 +1467,8 @@ export function JastipProvider({ children }: { children: ReactNode }) {
           feePct: draft.feePct,
           quota: draft.quota,
           sold: 0,
-          image: draft.image,
+          image: images[0] ?? draft.image,
+          images,
           weightKg: draft.weightKg,
           badge: draft.badge?.trim() || undefined,
           isActive: draft.isActive,
@@ -1216,9 +1499,12 @@ export function JastipProvider({ children }: { children: ReactNode }) {
           if (item.id !== id) return item;
           const nextTrip = current.trips.find((trip) => trip.id === (patch.tripId ?? item.tripId));
           const quota = Math.max(patch.quota ?? item.quota, item.sold);
+          const images = (patch.images ?? item.images ?? [item.image]).filter(Boolean);
           return {
             ...item,
             ...patch,
+            image: images[0] ?? patch.image ?? item.image,
+            images,
             quota,
             country: nextTrip?.country ?? item.country,
             countryCode: nextTrip?.countryCode ?? item.countryCode,
@@ -1393,6 +1679,13 @@ export function JastipProvider({ children }: { children: ReactNode }) {
   const updateTrip = useCallback(
     (id: string, patch: Partial<Trip>) => {
       setState((current) => {
+        const previous = current.trips.find((trip) => trip.id === id);
+        const nextEtaMin = patch.etaMin ?? previous?.etaMin ?? new Date().toISOString();
+        const nextEtaMax = patch.etaMax ?? previous?.etaMax ?? new Date().toISOString();
+        const etaChanged =
+          Boolean(previous) &&
+          ((patch.etaMin !== undefined && patch.etaMin !== previous?.etaMin) ||
+            (patch.etaMax !== undefined && patch.etaMax !== previous?.etaMax));
         let trips = current.trips.map((trip) =>
           trip.id === id ? { ...trip, ...patch } : trip,
         );
@@ -1414,14 +1707,27 @@ export function JastipProvider({ children }: { children: ReactNode }) {
               }
             : item;
         });
+        const orders = etaChanged
+          ? current.orders.map((order) =>
+              order.tripId === id && !["COMPLETED", "CANCELLED", "EXPIRED", "REFUNDED"].includes(order.status)
+                ? appendEvent(
+                    order,
+                    "eta",
+                    "Estimasi Tiba Diperbarui",
+                    `ETA baru ${formatDateRange(nextEtaMin, nextEtaMax)}. Perubahan ini tercatat di timeline.`,
+                    "Nadya Pratiwi",
+                  )
+                : order,
+            )
+          : current.orders;
         return appendAudit(
-          { ...current, trips, items },
+          { ...current, trips, items, orders },
           {
             action: "trip.update",
             entity: "trip",
             entityId: id,
-            summary: `Perbarui trip "${current.trips.find((trip) => trip.id === id)?.title ?? id}".`,
-            diff: { changed: Object.keys(patch) },
+            summary: `Perbarui trip "${current.trips.find((trip) => trip.id === id)?.title ?? id}".${etaChanged ? ` ETA baru ${formatDateRange(nextEtaMin, nextEtaMax)}.` : ""}`,
+            diff: { changed: Object.keys(patch), etaChanged },
           },
         );
       });
@@ -1470,13 +1776,29 @@ export function JastipProvider({ children }: { children: ReactNode }) {
           const request = order.requests.find((entry) => entry.id === requestId);
           if (!request || request.status !== "open") return order;
           const now = new Date().toISOString();
+          const requestLine = order.items.find((item) => item.id === request.orderItemId);
+          const maxRefund =
+            request.type === "claim"
+              ? (requestLine?.unitPriceIdr ?? 0) * (requestLine?.qty ?? 0)
+              : order.total;
+          const approvedRefund =
+            input.status === "approved"
+              ? Math.min(
+                  Math.max(
+                    0,
+                    input.refundAmount ??
+                      (request.type === "cancel" ? order.total - (input.deduction ?? 0) : maxRefund),
+                  ),
+                  maxRefund,
+                )
+              : undefined;
           const requests = order.requests.map((entry) =>
             entry.id === requestId
               ? {
                   ...entry,
                   status: input.status,
                   decision: input.decision,
-                  refundAmount: input.refundAmount,
+                  refundAmount: approvedRefund,
                   deduction: input.deduction,
                   decidedAt: now,
                   decidedBy: "Nadya Pratiwi",
@@ -1498,7 +1820,7 @@ export function JastipProvider({ children }: { children: ReactNode }) {
               } else {
                 status = input.executeRefund ? "REFUNDED" : "REFUND_PENDING";
                 refund = {
-                  amount: input.refundAmount ?? Math.max(0, order.total - (input.deduction ?? 0)),
+                  amount: approvedRefund ?? Math.max(0, order.total - (input.deduction ?? 0)),
                   deduction: input.deduction,
                   status: input.executeRefund ? "executed" : "pending",
                   requestedAt: now,
@@ -1522,7 +1844,7 @@ export function JastipProvider({ children }: { children: ReactNode }) {
             if (input.status === "approved") {
               eventTitle = "Klaim Disetujui";
               refund = {
-                amount: input.refundAmount ?? 0,
+                amount: approvedRefund ?? 0,
                 deduction: input.deduction,
                 status: input.executeRefund ? "executed" : "pending",
                 requestedAt: now,
@@ -1545,7 +1867,7 @@ export function JastipProvider({ children }: { children: ReactNode }) {
             { ...order, status, requests, refund },
             eventType,
             eventTitle,
-            `${input.decision}${input.refundAmount ? ` · Refund ${formatIDR(input.refundAmount)}` : ""}`,
+            `${input.decision}${approvedRefund ? ` · Refund ${formatIDR(approvedRefund)}` : ""}`,
             "Nadya Pratiwi",
           );
         });
@@ -1723,6 +2045,7 @@ export function JastipProvider({ children }: { children: ReactNode }) {
     cartSubtotal,
     cartFee,
     cartTotal,
+    cartIssues,
     cartOpen,
     setCartOpen,
     authOpen,
@@ -1742,13 +2065,17 @@ export function JastipProvider({ children }: { children: ReactNode }) {
     confirmPayment,
     rejectPayment,
     setFulfillmentByItem,
+    updateOrderItemActual,
+    allocateShortage,
     setOrderStatus,
+    bulkSetOrderStatus,
     setShipping,
     markShipped,
     markDelivered,
     setTripInTransit,
     requestCancellation,
     submitClaim,
+    revokeReceipt,
     createItem,
     updateItem,
     toggleItemActive,

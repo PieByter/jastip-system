@@ -102,11 +102,12 @@ export default function ItemDetailPage() {
     if (result.ok) setTimeout(() => router.push("/checkout"), 120);
   };
 
-  const views = [
-    { label: "Tampak depan", position: "object-center" },
-    { label: "Detail produk", position: "object-top" },
-    { label: "Kemasan", position: "object-bottom" },
-  ];
+  const gallery = item.images?.filter(Boolean).length ? item.images.filter(Boolean) : [item.image];
+  const views = gallery.map((src, index) => ({
+    src,
+    label: index === 0 ? "Tampak depan" : `Foto ${index + 1}`,
+    position: "object-center",
+  }));
 
   return (
     <>
@@ -125,7 +126,7 @@ export default function ItemDetailPage() {
             <div className="overflow-hidden rounded-2xl border border-line bg-card p-2 shadow-card">
               <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-low">
                 <Image
-                  src={item.image}
+                  src={views[imageView]?.src ?? item.image}
                   alt={item.name}
                   fill
                   priority
@@ -149,7 +150,7 @@ export default function ItemDetailPage() {
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {views.map((view, index) => (
                   <button
-                    key={view.label}
+                    key={`${view.src}-${index}`}
                     type="button"
                     onClick={() => setImageView(index)}
                     className={cn(
@@ -157,7 +158,7 @@ export default function ItemDetailPage() {
                       imageView === index ? "border-brand" : "border-transparent hover:border-line-strong",
                     )}
                   >
-                    <Image src={item.image} alt={`${item.name} - ${view.label}`} fill sizes="180px" className={cn("object-cover", view.position)} />
+                    <Image src={view.src} alt={`${item.name} - ${view.label}`} fill sizes="180px" className={cn("object-cover", view.position)} />
                     <span className="absolute inset-x-0 bottom-0 bg-slate-900/50 px-1.5 py-0.5 text-left text-[8px] font-semibold text-white">
                       {view.label}
                     </span>

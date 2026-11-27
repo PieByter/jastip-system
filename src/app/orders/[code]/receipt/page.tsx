@@ -109,6 +109,7 @@ export default function ReceiptPage() {
 
   const paidAt = receipt.issuedAt;
   const method = order.payments.find((payment) => payment.type === "items")?.bank ?? "BCA";
+  const shareRevoked = Boolean(receipt.revokedAt);
 
   return (
     <main className="min-h-screen bg-canvas px-4 py-6 print:bg-white print:p-0">
@@ -118,7 +119,7 @@ export default function ReceiptPage() {
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          {receipt.shareToken && (
+          {receipt.shareToken && !shareRevoked && (
             <CopyButton
               value={typeof window !== "undefined" ? `${window.location.origin}/verify/${receipt.shareToken}` : ""}
               label="Salin Link Verifikasi"
@@ -170,6 +171,12 @@ export default function ReceiptPage() {
               <BadgeCheck className="h-3 w-3" /> LUNAS — TERVERIFIKASI
             </span>
           </div>
+
+          {shareRevoked && (
+            <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[9px] font-semibold text-rose-700">
+              Tautan verifikasi publik untuk kuitansi ini sudah dicabut oleh admin. Kuitansi tetap sah untuk pemilik order.
+            </div>
+          )}
 
           <div className="mt-4 grid gap-3 text-[10px] sm:grid-cols-2">
             <div>

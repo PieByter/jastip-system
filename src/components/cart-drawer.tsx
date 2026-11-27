@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useJastip } from "@/lib/store";
 import { formatIDR, formatForeign } from "@/lib/format";
 
@@ -16,6 +16,7 @@ export function CartDrawer() {
     cartSubtotal,
     cartFee,
     cartTotal,
+    cartIssues,
     updateCartQty,
     removeFromCart,
     user,
@@ -35,6 +36,7 @@ export function CartDrawer() {
   if (!cartOpen) return null;
 
   const handleCheckout = () => {
+    if (cartIssues.length > 0) return;
     setCartOpen(false);
     if (!user) {
       openAuthAction();
@@ -93,6 +95,18 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
+            {cartIssues.length > 0 && (
+              <div className="mx-4 mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
+                <p className="flex items-center gap-1.5 text-[10px] font-bold text-amber-800">
+                  <AlertTriangle className="h-3.5 w-3.5" /> Keranjang perlu diperbarui
+                </p>
+                <ul className="mt-1 space-y-0.5 text-[8.5px] leading-relaxed text-amber-900/80">
+                  {cartIssues.map((issue) => (
+                    <li key={issue.key}>• {issue.itemName}: {issue.message}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
               {cartLines.map(({ line, item, variantLabel, lineTotal }) => (
                 <div key={`${item.id}-${line.variantId}`} className="rounded-xl border border-line bg-card p-3">
@@ -168,9 +182,11 @@ export function CartDrawer() {
               <button
                 type="button"
                 onClick={handleCheckout}
-                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white shadow-sm transition hover:bg-brand-deep active:scale-[0.99]"
+                disabled={cartIssues.length > 0}
+                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white shadow-sm transition hover:bg-brand-deep active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {user ? "Lanjut ke Checkout" : "Masuk untuk Checkout"} <ArrowRight className="h-4 w-4" />
+                {cartIssues.length > 0 ? "Perbaiki Item Dulu" : user ? "Lanjut ke Checkout" : "Masuk untuk Checkout"}{" "}
+                <ArrowRight className="h-4 w-4" />
               </button>
               <p className="mt-2 text-center text-[10px] text-ink-muted">
                 Ongkir domestik dihitung setelah barang tiba di Jakarta.

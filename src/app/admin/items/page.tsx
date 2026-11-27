@@ -7,7 +7,6 @@ import {
   Check,
   Copy,
   Edit3,
-  ImageIcon,
   Package,
   Plus,
   Search,
@@ -53,6 +52,7 @@ const emptyDraft = (tripId: string, currency: Currency): ItemDraft => ({
   quota: 10,
   weightKg: 0.2,
   image: IMAGE_OPTIONS[0],
+  images: [IMAGE_OPTIONS[0]],
   isActive: true,
   variants: [emptyVariant()],
 });
@@ -332,7 +332,8 @@ export default function AdminItemsPage() {
               feePct: draft.feePct,
               quota: draft.quota,
               weightKg: draft.weightKg,
-              image: draft.image,
+              image: draft.images?.[0] ?? draft.image,
+              images: draft.images,
               badge: draft.badge,
               isActive: draft.isActive,
               variants: draft.variants,
@@ -427,6 +428,7 @@ function ItemFormModal({
           quota: item.quota,
           weightKg: item.weightKg,
           image: item.image,
+          images: item.images?.length ? item.images : [item.image],
           badge: item.badge,
           isActive: item.isActive,
           slug: item.slug,
@@ -454,6 +456,7 @@ function ItemFormModal({
             quota: item.quota,
             weightKg: item.weightKg,
             image: item.image,
+            images: item.images?.length ? item.images : [item.image],
             badge: item.badge,
             isActive: item.isActive,
             slug: item.slug,
@@ -548,31 +551,95 @@ function ItemFormModal({
           <AdminField label="Deskripsi" className="sm:col-span-2">
             <textarea value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} rows={3} className="w-full rounded-lg border border-line px-2.5 py-2 text-[10px] outline-none focus:border-brand" />
           </AdminField>
-          <AdminField label="Gambar produk" className="sm:col-span-2" hint="Pilih aset demo atau tempel URL gambar.">
+          <AdminField label="Gambar produk (maks 5)" className="sm:col-span-2" hint="Foto pertama menjadi gambar utama etalase. Urutan bisa diubah.">
             <div className="flex flex-wrap gap-1.5">
-              {IMAGE_OPTIONS.map((image) => (
-                <button
-                  key={image}
-                  type="button"
-                  onClick={() => setDraft({ ...draft, image })}
-                  className={cn(
-                    "relative h-12 w-12 overflow-hidden rounded-lg border-2 bg-surface-low",
-                    draft.image === image ? "border-brand" : "border-transparent hover:border-line-strong",
-                  )}
-                >
-                  <Image src={image} alt="" fill sizes="48px" className="object-cover" />
-                  {draft.image === image && (
-                    <span className="absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-bl bg-brand text-white">
-                      <Check className="h-2.5 w-2.5" />
+              {IMAGE_OPTIONS.map((image) => {
+                const index = (draft.images ?? []).indexOf(image);
+                const selected = index >= 0;
+                return (
+                  <button
+                    key={image}
+                    type="button"
+                    onClick={() => {
+                      const current = draft.images ?? [draft.image];
+                      if (selected) {
+                        if (current.length <= 1) return;
+                        const next = current.filter((entry) => entry !== image);
+                        setDraft({ ...draft, images: next, image: next[0] });
+                      } else {
+                        if (current.length >= 5) return;
+                        const next = [...current, image];
+                        setDraft({ ...draft, images: next, image: next[0] });
+                      }
+                    }}
+                    className={cn(
+                      "relative h-12 w-12 overflow-hidden rounded-lg border-2 bg-surface-low",
+                      selected ? "border-brand" : "border-transparent hover:border-line-strong",
+                    )}
+                    title={selected ? "Klik untuk hapus dari galeri" : "Klik untuk tambah ke galeri"}
+                  >
+                    <Image src={image} alt="" fill sizes="48px" className="object-cover" />
+                    {selected && (
+                      <span className="absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-bl bg-brand text-[7px] font-bold text-white">
+                        {index + 1}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {(draft.images ?? []).length > 0 && (
+              <div className="mt-2 space-y-1">
+                {(draft.images ?? []).map((image, index) => (
+                  <div key={`${image}-${index}`} className="flex items-center gap-2 rounded-lg bg-surface-low px-2 py-1">
+                    <div className="relative h-7 w-7 overflow-hidden rounded bg-card">
+                      <Image src={image} alt="" fill sizes="28px" className="object-cover" />
+                    </div>
+                    <span className="min-w-0 flex-1 truncate text-[8px] font-semibold text-ink-soft">
+                      {index === 0 ? "Utama" : `Foto ${index + 1}`} · {image.split("/").pop()}
                     </span>
-                  )}
-                </button>
-              ))}
-            </div>
-            <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-line px-2.5">
-              <ImageIcon className="h-3.5 w-3.5 text-ink-muted" />
-              <input value={draft.image} onChange={(event) => setDraft({ ...draft, image: event.target.value })} className="h-8 w-full bg-transparent text-[9px] outline-none" placeholder="/products/... atau https://" />
-            </div>
+                    <button
+                      type="button"
+                      disabled={index === 0}
+                      onClick={() => {
+                        const next = [...(draft.images ?? [])];
+                        [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                        setDraft({ ...draft, images: next, image: next[0] });
+                      }}
+                      className="rounded px-1 text-[10px] font-bold text-ink-muted disabled:opacity-30"
+                      aria-label="Naikkan foto"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={index === (draft.images ?? []).length - 1}
+                      onClick={() => {
+                        const next = [...(draft.images ?? [])];
+                        [next[index + 1], next[index]] = [next[index], next[index + 1]];
+                        setDraft({ ...draft, images: next, image: next[0] });
+                      }}
+                      className="rounded px-1 text-[10px] font-bold text-ink-muted disabled:opacity-30"
+                      aria-label="Turunkan foto"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if ((draft.images ?? []).length <= 1) return;
+                        const next = (draft.images ?? []).filter((_, entryIndex) => entryIndex !== index);
+                        setDraft({ ...draft, images: next, image: next[0] });
+                      }}
+                      className="rounded px-1 text-[10px] font-bold text-ink-muted hover:text-rose-500"
+                      aria-label="Hapus foto"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </AdminField>
         </div>
 

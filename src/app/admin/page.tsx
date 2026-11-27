@@ -18,6 +18,7 @@ import {
   Printer,
   ReceiptText,
   RefreshCcw,
+  Scale,
   Search,
   Settings2,
   Truck,
@@ -42,7 +43,9 @@ const FULFILLMENT_STYLE: Record<FulfillmentStatus, { dot: string; text: string; 
 };
 
 type Row = {
+  key: string;
   itemId: string;
+  variantLabel?: string;
   name: string;
   image: string;
   store: string;
@@ -63,6 +66,8 @@ export default function AdminPage() {
   const {
     state,
     setFulfillmentByItem,
+    updateOrderItemActual,
+    allocateShortage,
     setTripInTransit,
     confirmPayment,
     rejectPayment,
@@ -77,6 +82,8 @@ export default function AdminPage() {
   const [search, setSearch] = useState("");
   const [statusMenu, setStatusMenu] = useState<string | null>(null);
   const [detailRow, setDetailRow] = useState<Row | null>(null);
+  const [allocationRow, setAllocationRow] = useState<Row | null>(null);
+  const [allocationQty, setAllocationQty] = useState("0");
   const [rateOpen, setRateOpen] = useState(false);
   const [actualRate, setActualRate] = useState(String(trip.fxRate));
   const [queueIndex, setQueueIndex] = useState(0);
@@ -99,10 +106,13 @@ export default function AdminPage() {
     const map = new Map<string, Row>();
     for (const order of paidOrders) {
       for (const item of order.items) {
+        const rowKey = `${item.itemId}::${item.variantLabel ?? "default"}`;
         const existing =
-          map.get(item.itemId) ??
+          map.get(rowKey) ??
           {
+            key: rowKey,
             itemId: item.itemId,
+            variantLabel: item.variantLabel,
             name: item.nameSnapshot,
             image: item.image,
             store: item.store,
@@ -130,7 +140,7 @@ export default function AdminPage() {
             : existing.statuses.substituted > 0
               ? "substituted"
               : "pending";
-        map.set(item.itemId, existing);
+        map.set(rowKey, existing);
       }
     }
     return Array.from(map.values());
@@ -408,19 +418,19 @@ export default function AdminPage() {
                         filteredRows.map((row, rowIndex) => {
                           const style = FULFILLMENT_STYLE[row.status];
                           return (
-                            <tr key={row.itemId} className={cn("border-b border-line/70 transition hover:bg-surface-low/70", rowIndex % 2 === 1 && "bg-surface-low/25")}>
+                            <tr key={row.key} className={cn("border-b border-line/70 transition hover:bg-surface-low/70", rowIndex % 2 === 1 && "bg-surface-low/25")}>
                               <td className="px-3 py-2.5">
                                 <div className="relative">
                                   <button
                                     type="button"
-                                    onClick={() => setStatusMenu((current) => (current === row.itemId ? null : row.itemId))}
+                                    onClick={() => setStatusMenu((current) => (current === row.key ? null : row.key))}
                                     className={cn("inline-flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-[8.5px] font-bold", style.bg, style.text)}
                                   >
                                     <span className={cn("h-1.5 w-1.5 rounded-full", style.dot)} />
                                     <span className="truncate">{FULFILLMENT_LABEL[row.status]}</span>
                                     <ChevronDown className="ml-auto h-2.5 w-2.5 shrink-0 opacity-60" />
                                   </button>
-                                  {statusMenu === row.itemId && (
+                                  {statusMenu === row.key && (
                                     <>
                                       <button type="button" className="fixed inset-0 z-10 cursor-default" aria-label="Tutup menu" onClick={() => setStatusMenu(null)} />
                                       <div className="absolute left-0 top-full z-20 mt-1 w-40 overflow-hidden rounded-lg border border-line bg-card p-1 shadow-float">
@@ -429,7 +439,7 @@ export default function AdminPage() {
                                             key={option}
                                             type="button"
                                             onClick={() => {
-                                              setFulfillmentByItem(trip.id, row.itemId, option);
+                                              setFulfillmentByItem(trip.id, row.itemId, option, row.variantLabel);
                                               setStatusMenu(null);
                                             }}
                                             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[9px] font-semibold text-ink-soft hover:bg-surface-low"
@@ -459,7 +469,7 @@ export default function AdminPage() {
                                       {row.name}
                                     </p>
                                     <p className="mt-0.5 text-[8px] text-ink-muted">
-                                      SKU: {row.sku} · {row.weight} kg/pc
+                                      SKU: {row.sku} · {row.weight} kg/pc{row.variantLabel ? ` · ${row.variantLabel}` : ""}
                                     </p>
                                     <p className="mt-0.5 text-[8px] text-ink-faint">
                                       {row.orderCount} order · {row.buyers.slice(0, 2).join(", ")}
@@ -476,16 +486,33 @@ export default function AdminPage() {
                                 <span className="tnum inline-flex min-w-8 justify-center rounded-md border border-line bg-card px-2 py-1 text-[10px] font-extrabold text-ink">
                                   {row.totalQty}
                                 </span>
+                                <p className="tnum mt-0.5 text-[7.5px] text-ink-muted">
+                                  aktual {row.orders.reduce((sum, entry) => sum + (entry.item.purchasedQty ?? 0), 0)}
+                                </p>
                               </td>
                               <td className="px-2 py-2.5 text-right">
-                                <button
-                                  type="button"
-                                  onClick={() => setDetailRow(row)}
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line text-ink-faint hover:border-brand/40 hover:text-brand"
-                                  aria-label="Detail baris"
-                                >
-                                  <FolderOpen className="h-3.5 w-3.5" />
-                                </button>
+                                <div className="flex items-center justify-end gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setAllocationRow(row);
+                                      setAllocationQty(String(row.totalQty));
+                                    }}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line text-ink-faint hover:border-amber-300 hover:text-amber-600"
+                                    aria-label="Alokasi kekurangan"
+                                    title="Alokasi kekurangan stok"
+                                  >
+                                    <Scale className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDetailRow(row)}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line text-ink-faint hover:border-brand/40 hover:text-brand"
+                                    aria-label="Detail baris"
+                                  >
+                                    <FolderOpen className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           );
@@ -853,7 +880,9 @@ export default function AdminPage() {
                 <Image src={detailRow.image} alt="" fill sizes="48px" className="object-cover" />
               </div>
               <div>
-                <h2 id="row-detail-title" className="text-sm font-extrabold text-ink">{detailRow.name}</h2>
+                <h2 id="row-detail-title" className="text-sm font-extrabold text-ink">
+                  {detailRow.name}{detailRow.variantLabel ? ` — ${detailRow.variantLabel}` : ""}
+                </h2>
                 <p className="mt-0.5 text-[9px] text-ink-faint">{detailRow.store} · {detailRow.sku}</p>
               </div>
             </div>
@@ -866,21 +895,89 @@ export default function AdminPage() {
               ))}
             </div>
             <p className="mt-3 text-[8.5px] font-bold uppercase tracking-wider text-ink-muted">Rincian per order</p>
-            <div className="mt-1.5 max-h-62 space-y-1.5 overflow-y-auto">
+            <div className="mt-1.5 max-h-72 space-y-1.5 overflow-y-auto">
               {detailRow.orders.map(({ order, item }) => (
-                <div key={order.id} className="flex items-center justify-between gap-2 rounded-lg bg-surface-low px-2.5 py-2 text-[9px]">
-                  <div>
-                    <p className="font-bold text-ink">#{order.code} · {order.buyerName}</p>
-                    <p className="text-ink-faint">{item.variantLabel} · qty {item.qty} · {FULFILLMENT_LABEL[item.fulfillmentStatus]}</p>
-                  </div>
-                  <span className="tnum font-semibold text-ink">{formatIDR(item.unitPriceIdr * item.qty)}</span>
-                </div>
+                <ActualLineRow
+                  key={item.id}
+                  orderCode={order.code}
+                  buyerName={order.buyerName}
+                  item={item}
+                  onSave={(input) => updateOrderItemActual(order.code, item.id, input)}
+                />
               ))}
             </div>
             <p className="mt-3 text-[8.5px] leading-relaxed text-ink-muted">
-              Kekurangan qty aktual akan memicu alokasi FIFO berdasarkan paid_at. Atur status baris untuk memicu
-              penyesuaian refund manual pada order terdampak.
+              Isi qty aktual dan harga aktual per baris. Jika qty aktual kurang dari qty pesanan, status berubah menjadi
+              substituted/unavailable dan refund diselesaikan lewat Klaim &amp; Refund. Alokasi FIFO tersedia dari tombol
+              timbangan di tabel.
             </p>
+          </div>
+        )}
+      </Modal>
+
+      {/* Shortage allocation modal */}
+      <Modal open={Boolean(allocationRow)} onClose={() => setAllocationRow(null)} className="sm:max-w-lg" labelledBy="allocation-title">
+        {allocationRow && (
+          <div className="p-6 pt-10 sm:pt-8">
+            <div className="flex items-center gap-2.5">
+              <div className="relative h-10 w-10 overflow-hidden rounded-lg bg-surface-mid">
+                <Image src={allocationRow.image} alt="" fill sizes="40px" className="object-cover" />
+              </div>
+              <div>
+                <h2 id="allocation-title" className="text-sm font-extrabold text-ink">Alokasi Kekurangan Stok</h2>
+                <p className="mt-0.5 text-[9px] text-ink-faint">
+                  {allocationRow.name}{allocationRow.variantLabel ? ` · ${allocationRow.variantLabel}` : ""} · target {allocationRow.totalQty} pcs
+                </p>
+              </div>
+            </div>
+            <label className="mt-3 block text-[9px] font-bold text-ink">Stok aktual yang berhasil dibeli</label>
+            <input
+              value={allocationQty}
+              onChange={(event) => setAllocationQty(event.target.value)}
+              inputMode="numeric"
+              className="tnum mt-1 h-10 w-full rounded-xl border border-line bg-card px-3 text-sm font-bold outline-none focus:border-brand"
+            />
+            <p className="mt-1 text-[8.5px] leading-relaxed text-ink-muted">
+              Alokasi otomatis FIFO berdasarkan waktu pembayaran. Baris yang tidak kebagian ditandai dan perlu refund
+              manual.
+            </p>
+            <div className="mt-3 max-h-64 space-y-1.5 overflow-y-auto">
+              {allocationPreview(allocationRow, Number(allocationQty.replace(/[^\d]/g, "")) || 0).map((entry) => (
+                <div key={entry.item.id} className="flex items-center gap-2 rounded-lg bg-surface-low px-2.5 py-2 text-[8.5px]">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-ink">#{entry.order.code} · {entry.order.buyerName}</p>
+                    <p className="text-ink-faint">Pesan {entry.item.qty} pcs · dialokasikan {entry.allocated} pcs</p>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-1.5 py-0.5 text-[7px] font-bold uppercase",
+                      entry.allocated <= 0
+                        ? "bg-rose-100 text-rose-700"
+                        : entry.allocated >= entry.item.qty
+                          ? "bg-emerald-100 text-emerald-700"
+                          : "bg-amber-100 text-amber-700",
+                    )}
+                  >
+                    {entry.allocated <= 0 ? "unavailable" : entry.allocated >= entry.item.qty ? "purchased" : "partial"}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setAllocationRow(null)} className="h-10 flex-1 rounded-xl border border-line text-[10px] font-bold text-ink-soft">
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  allocateShortage(trip.id, allocationRow.itemId, allocationRow.variantLabel, Number(allocationQty.replace(/[^\d]/g, "")) || 0);
+                  setAllocationRow(null);
+                }}
+                className="h-10 flex-1 rounded-xl bg-amber-600 text-[10px] font-bold text-white"
+              >
+                Simpan Alokasi FIFO
+              </button>
+            </div>
           </div>
         )}
       </Modal>
@@ -922,4 +1019,88 @@ export default function AdminPage() {
       </Modal>
     </AdminShell>
   );
+}
+
+function ActualLineRow({
+  orderCode,
+  buyerName,
+  item,
+  onSave,
+}: {
+  orderCode: string;
+  buyerName: string;
+  item: OrderItem;
+  onSave: (input: { purchasedQty: number; actualPriceForeign: number }) => void;
+}) {
+  const [qty, setQty] = useState(String(item.purchasedQty ?? item.qty));
+  const [price, setPrice] = useState(String(item.actualPriceForeign ?? item.priceForeign));
+
+  useEffect(() => {
+    setQty(String(item.purchasedQty ?? item.qty));
+    setPrice(String(item.actualPriceForeign ?? item.priceForeign));
+  }, [item.purchasedQty, item.actualPriceForeign, item.qty, item.priceForeign]);
+
+  const tone = FULFILLMENT_STYLE[item.fulfillmentStatus];
+
+  return (
+    <div className="rounded-xl border border-line bg-surface-low/60 p-2.5">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-[8.5px] font-bold text-ink">#{orderCode} · {buyerName}</p>
+          <p className="text-[7.5px] text-ink-faint">
+            {item.variantLabel} · pesan {item.qty} pcs · {formatIDR(item.unitPriceIdr * item.qty)}
+          </p>
+        </div>
+        <span className={cn("rounded-full px-1.5 py-0.5 text-[7px] font-bold", tone.bg, tone.text)}>
+          {FULFILLMENT_LABEL[item.fulfillmentStatus]}
+        </span>
+      </div>
+      <div className="mt-2 grid grid-cols-[0.8fr_1fr_auto] items-end gap-1.5">
+        <label className="text-[7px] font-semibold text-ink-muted">
+          Qty aktual
+          <input
+            value={qty}
+            onChange={(event) => setQty(event.target.value)}
+            inputMode="numeric"
+            className="tnum mt-0.5 h-7 w-full rounded-md border border-line bg-card px-1.5 text-[9px] outline-none focus:border-brand"
+          />
+        </label>
+        <label className="text-[7px] font-semibold text-ink-muted">
+          Harga aktual ({item.currency})
+          <input
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+            inputMode="decimal"
+            className="tnum mt-0.5 h-7 w-full rounded-md border border-line bg-card px-1.5 text-[9px] outline-none focus:border-brand"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() =>
+            onSave({
+              purchasedQty: Number(qty.replace(/[^\d]/g, "")) || 0,
+              actualPriceForeign: Number(price.replace(/[^\d.,]/g, "").replace(",", ".")) || 0,
+            })
+          }
+          className="h-7 rounded-md bg-brand px-2 text-[8px] font-bold text-white hover:bg-brand-deep"
+        >
+          Simpan
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function allocationPreview(row: Row, actualQty: number) {
+  const candidates = [...row.orders].sort(
+    (a, b) =>
+      new Date(a.order.paidAt ?? a.order.createdAt).getTime() -
+      new Date(b.order.paidAt ?? b.order.createdAt).getTime(),
+  );
+  let remaining = Math.max(0, Math.round(actualQty));
+  return candidates.map(({ order, item }) => {
+    const allocated = Math.min(item.qty, remaining);
+    remaining -= allocated;
+    return { order, item, allocated };
+  });
 }

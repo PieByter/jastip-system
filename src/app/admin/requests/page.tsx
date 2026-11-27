@@ -60,6 +60,10 @@ export default function AdminRequestsPage() {
   const selectedRow = selected
     ? rows.find(({ order, request }) => order.code === selected.orderCode && request.id === selected.requestId) ?? null
     : null;
+  const claimedItem = selectedRow?.request.type === "claim"
+    ? selectedRow.order.items.find((item) => item.id === selectedRow.request.orderItemId)
+    : undefined;
+  const maxClaimRefund = claimedItem ? claimedItem.unitPriceIdr * claimedItem.qty : 0;
 
   const openCount = rows.filter(({ request }) => request.status === "open").length;
   const approvedCount = rows.filter(({ request }) => request.status === "approved").length;
@@ -91,18 +95,27 @@ export default function AdminRequestsPage() {
       setDeduction(String(calc.deduction));
       setRefundAmount(String(calc.refund));
     } else {
+      const line = order.items.find((item) => item.id === request.orderItemId);
       setDeduction("0");
-      setRefundAmount(String(order.subtotal));
+      setRefundAmount(String(line ? line.unitPriceIdr * line.qty : order.subtotal));
     }
   };
 
   const submitDecision = () => {
     if (!selectedRow || !decisionMode) return;
     const { order, request } = selectedRow;
+    const refundValue = decisionMode === "approve" ? Number(refundAmount.replace(/[^\d]/g, "")) || 0 : undefined;
+    if (request.type === "claim" && decisionMode === "approve" && claimedItem) {
+      const cap = claimedItem.unitPriceIdr * claimedItem.qty;
+      if ((refundValue ?? 0) > cap) {
+        notify("Nilai refund melebihi nilai baris.", `Maksimal ${formatIDR(cap)} untuk barang yang diklaim.`);
+        return;
+      }
+    }
     decideRequest(order.code, request.id, {
       status: decisionMode === "approve" ? "approved" : "rejected",
       decision: decisionText.trim() || (decisionMode === "approve" ? "Disetujui." : "Ditolak."),
-      refundAmount: decisionMode === "approve" ? Number(refundAmount.replace(/[^\d]/g, "")) || 0 : undefined,
+      refundAmount: refundValue,
       deduction: decisionMode === "approve" ? Number(deduction.replace(/[^\d]/g, "")) || 0 : undefined,
       executeRefund: decisionMode === "approve" && execute,
       refundProofName: proofName || undefined,
@@ -280,6 +293,31 @@ export default function AdminRequestsPage() {
                   </p>
                 </div>
 
+                {claimedItem && (
+                  <div className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50/60 px-2.5 py-2 text-[9px]">
+                    <p className="text-[7.5px] font-bold uppercase tracking-wider text-amber-700">Barang diklaim</p>
+                    <p className="mt-0.5 font-bold text-ink">{claimedItem.nameSnapshot}</p>
+                    <p className="text-ink-faint">{claimedItem.variantLabel} · {claimedItem.qty} pcs · nilai maks refund {formatIDR(maxClaimRefund)}</p>
+                  </div>
+                )}
+
+                {selectedRow.request.evidence && selectedRow.request.evidence.length > 0 && (
+                  <div className="mt-2.5">
+                    <p className="text-[7.5px] font-bold uppercase tracking-wider text-ink-muted">Bukti klaim ({selectedRow.request.evidence.length})</p>
+                    <div className="mt-1 space-y-1">
+                      {selectedRow.request.evidence.map((evidence) => (
+                        <div key={evidence.id} className="flex items-center gap-1.5 rounded-lg bg-surface-low px-2 py-1.5 text-[8.5px]">
+                          <span className="rounded bg-brand-soft px-1 py-0.5 text-[7px] font-bold uppercase text-brand">
+                            {evidence.kind}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate font-semibold text-ink-soft">{evidence.name}</span>
+                          <span className="text-ink-muted">{((evidence.size ?? 0) / 1024 / 1024).toFixed(2)} MB</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="mt-2.5 grid grid-cols-2 gap-2 text-[9px]">
                   <div className="rounded-lg bg-surface-low px-2 py-1.5">
                     <p className="text-[7.5px] text-ink-muted">Total dibayar</p>
@@ -402,7 +440,14 @@ export default function AdminRequestsPage() {
                   <AdminField label="Deduction (Rp)">
                     <input value={deduction} onChange={(event) => setDeduction(event.target.value)} className={inputClass} />
                   </AdminField>
-                  <AdminField label="Refund amount (Rp)">
+                  <AdminField
+                    label="Refund amount (Rp)"
+                    hint={
+                      selectedRow.request.type === "claim" && claimedItem
+                        ? `Maksimal ${formatIDR(maxClaimRefund)} sesuai nilai baris.`
+                        : undefined
+                    }
+                  >
                     <input value={refundAmount} onChange={(event) => setRefundAmount(event.target.value)} className={inputClass} />
                   </AdminField>
                 </div>

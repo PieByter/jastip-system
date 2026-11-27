@@ -72,6 +72,8 @@ export default function CheckoutPage() {
     state,
     user,
     cartLines,
+    cartIssues,
+    setCartOpen,
     openAuth,
     createOrders,
     notify,
@@ -174,6 +176,10 @@ export default function CheckoutPage() {
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (cartIssues.length > 0) {
+      notify("Ada item yang perlu diperbarui.", "Buka keranjang dan hapus/ubah item yang tidak tersedia.");
+      return;
+    }
     if (!agreed) {
       notify("Setujui Syarat & Ketentuan dulu.", "T&C version disimpan di snapshot order.");
       return;
@@ -250,6 +256,26 @@ export default function CheckoutPage() {
             order di kiri saat mengunggah bukti.
           </p>
         </div>
+
+        {cartIssues.length > 0 && (
+          <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50/80 px-4 py-3">
+            <p className="flex items-center gap-1.5 text-[10.5px] font-bold text-rose-800">
+              <AlertTriangle className="h-3.5 w-3.5" /> Checkout diblokir sampai keranjang diperbaiki
+            </p>
+            <ul className="mt-1 space-y-0.5 text-[9.5px] leading-relaxed text-rose-900/75">
+              {cartIssues.map((issue) => (
+                <li key={issue.key}>• {issue.itemName}: {issue.message}</li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="mt-2 rounded-lg border border-rose-200 bg-card px-2.5 py-1.5 text-[9px] font-bold text-rose-700 hover:border-rose-300"
+            >
+              Buka keranjang
+            </button>
+          </div>
+        )}
 
         <form onSubmit={submit} className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <div className="space-y-4">
@@ -534,8 +560,8 @@ export default function CheckoutPage() {
 
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-[12px] font-bold text-white shadow-sm transition hover:bg-brand-deep disabled:opacity-60 active:scale-[0.99]"
+                  disabled={submitting || cartIssues.length > 0}
+                  className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-[12px] font-bold text-white shadow-sm transition hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.99]"
                 >
                   <CreditCard className="h-4 w-4" />
                   {singleTrip && proof ? "Kirim Bukti & Buat Pesanan" : "Buat Pesanan Sekarang"}

@@ -19,6 +19,15 @@ Fokus prototype ini adalah **alur end-to-end yang bisa diklik**, bukan sekadar m
 13. Klaim & refund: setujui dengan potongan komisi, tolak dengan alasan, refund pending → eksekusi transfer, serta riwayat keputusan di sisi buyer.
 14. Audit log append-only, pengaturan fee/klaim/expiry, job otomatis expiry + auto-complete, dan halaman verifikasi kuitansi publik `/verify/[token]`.
 15. **Dark & light mode** di seluruh halaman (storefront, checkout, tracking, kuitansi, verify, dan admin). Tema mengikuti preferensi sistem saat pertama kali dibuka, bisa diganti dari tombol matahari/bulan, dan tersimpan di `localStorage` (`titipgo-theme`).
+16. Matriks belanja per varian + input **qty aktual dan harga aktual** per baris order.
+17. **Alokasi kekurangan stok FIFO** (berdasarkan `paid_at`) dengan penandaan baris unavailable/partial dan catatan refund.
+18. **Bulk status order** (`PURCHASING` → `IN_TRANSIT` → `ARRIVED`) dengan guard state machine.
+19. Klaim **per baris barang**, evidence 1–5 foto + 1 video (validasi tipe/ukuran), cap refund sesuai nilai baris.
+20. Guard transisi status, guard pelunasan sebelum kirim, dan **pencabutan tautan verifikasi kuitansi**.
+21. Multi-foto item dengan reorder; perubahan ETA trip dicatat ke timeline setiap order aktif.
+22. Keranjang mendeteksi item nonaktif/trip ditutup/kuota berubah dan memblokir checkout sampai diperbaiki.
+
+Status lengkap requirement per ID ada di [`PRD_STATUS.md`](./PRD_STATUS.md).
 
 ## Menjalankan
 
@@ -87,7 +96,7 @@ Reset data kapan saja dari menu avatar → **Reset Data Demo**, atau dari sideba
 - QR kuitansi bersifat visual (bukan QR payload asli); tautan verifikasi memakai token pada halaman `/verify/[token]`. Di produksi token 128-bit disimpan sebagai hash dan diverifikasi terhadap database.
 - Theme light/dark memakai CSS variables (`src/app/globals.css`) dan class `.dark` di `<html>`. Script kecil di layout memasang tema sebelum paint untuk menghindari flash, lalu toggle menyimpan pilihan di `localStorage`.
 - Audit log pada demo disimpan di state yang sama. Di produksi harus append-only, aktor diambil dari sesi server, dan akses bukti transfer ikut dicatat.
-- Belum diimplementasikan pada prototype: payment gateway, Supabase Auth/RLS, notifikasi email/WA API, CSV import, credit ledger (P1), dan integrasi tarif kurir. Semua item tersebut sudah tercatat di PRD sebagai P1/P2.
+- Belum diimplementasikan pada prototype: payment gateway, Supabase Auth/RLS, notifikasi email/WA API, CSV import, credit ledger (P1), integrasi tarif kurir, dan upload Storage asli. Semua item tersebut sudah tercatat di PRD sebagai P1/P2 atau production hardening. Lihat `PRD_STATUS.md` untuk gap per requirement.
 - Angka kurs, ETA, dan tanggal pada seed adalah data demo; beberapa tanggal sengaja dibuat di sekitar November–Desember 2026 untuk memperlihatkan seluruh state.
 
 ## Struktur singkat

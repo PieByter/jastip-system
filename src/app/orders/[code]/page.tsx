@@ -40,7 +40,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PaymentDialog } from "@/components/payment-dialog";
 import { StatusBadge, Modal, cn } from "@/components/ui";
 import { FULFILLMENT_LABEL, fulfillmentClasses, TIMELINE_STEPS } from "@/lib/status";
-import type { Order, OrderEvent } from "@/lib/types";
+import type { Order, OrderEvent, RequestEvidence } from "@/lib/types";
 
 function statusActiveIndex(status: Order["status"]): number {
   switch (status) {
@@ -120,7 +120,8 @@ export default function OrderTrackingPage() {
   const [claimOpen, setClaimOpen] = useState(false);
   const [claimReason, setClaimReason] = useState("Barang rusak");
   const [claimDescription, setClaimDescription] = useState("");
-  const [evidenceName, setEvidenceName] = useState("");
+  const [claimItemId, setClaimItemId] = useState("");
+  const [claimEvidence, setClaimEvidence] = useState<RequestEvidence[]>([]);
 
   const trip = order ? state.trips.find((entry) => entry.id === order.tripId) : undefined;
   const isOwner = Boolean(user && order && (order.userId === user.id || user.role === "admin"));
@@ -140,10 +141,13 @@ export default function OrderTrackingPage() {
   const shippingSubmitted = shippingPayment?.status === "submitted";
   const needsShippingPayment =
     order?.status === "ARRIVED" || (order?.status === "AWAITING_SHIPPING_PAYMENT" && !shippingSubmitted);
-  const hasOpenClaim = Boolean(order?.requests.some((request) => request.type === "claim" && request.status === "open"));
-  const hasApprovedClaim = Boolean(order?.requests.some((request) => request.type === "claim" && request.status === "approved"));
+  const activeClaims = order?.requests.filter((request) => request.type === "claim" && (request.status === "open" || request.status === "approved")) ?? [];
+  const claimableItems =
+    order?.items.filter(
+      (item) => !activeClaims.some((request) => request.orderItemId === item.id),
+    ) ?? [];
+  const claimEligible = order?.status === "DELIVERED" && claimableItems.length > 0;
   const hasOpenCancel = Boolean(order?.requests.some((request) => request.type === "cancel" && request.status === "open"));
-  const claimEligible = order?.status === "DELIVERED" && !hasOpenClaim && !hasApprovedClaim;
   const canCancel =
     order &&
     ["PENDING_PAYMENT", "PAID", "PURCHASING"].includes(order.status) &&
@@ -211,6 +215,10 @@ export default function OrderTrackingPage() {
 
   const activeIndex = statusActiveIndex(order.status);
   const lastEvent = order.events.at(-1);
+  const extraEvents = order.events
+    .filter((event) => event.type === "eta" || event.type === "allocation")
+    .slice()
+    .reverse();
   const tripEta = formatDateRange(trip.etaMin, trip.etaMax);
   const totalWeight = order.items.reduce((sum, item) => sum + item.weightKg * item.qty, 0);
   const paidAmount = order.payments
@@ -624,6 +632,19 @@ export default function OrderTrackingPage() {
                     );
                   })}
                 </ol>
+                {extraEvents.length > 0 && (
+                  <div className="mt-3 space-y-1.5 rounded-xl border border-dashed border-line bg-surface-low/50 px-3 py-2.5">
+                    <p className="text-[8px] font-bold uppercase tracking-wider text-ink-muted">Catatan perubahan ETA & fulfillment</p>
+                    {extraEvents.map((event) => (
+                      <div key={event.id} className="text-[8.5px] leading-relaxed">
+                        <p className="font-semibold text-ink-soft">
+                          {event.title} · <span className="font-normal text-ink-muted">{formatDateTime(event.at)}</span>
+                        </p>
+                        {event.description && <p className="text-ink-faint">{event.description}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </section>
 
@@ -653,6 +674,9 @@ export default function OrderTrackingPage() {
                         <p className="line-clamp-1 text-[11px] font-bold text-ink">{item.nameSnapshot}</p>
                         <p className="mt-0.5 text-[9px] text-ink-faint">
                           {item.qty} pcs · {item.variantLabel} · {item.store}
+                          {item.purchasedQty !== undefined && item.purchasedQty !== item.qty
+                            ? ` · aktual ${item.purchasedQty}/${item.qty} pcs`
+                            : ""}
                         </p>
                         <span className={cn("mt-1 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[8px] font-bold", tone.badge)}>
                           <span className={cn("h-1 w-1 rounded-full", tone.dot)} /> {FULFILLMENT_LABEL[item.fulfillmentStatus]}
@@ -690,12 +714,12 @@ export default function OrderTrackingPage() {
                   </h2>
                   <p className="mt-0.5 text-[9.5px] text-ink-faint">Proteksi jasa titip 2x24 jam setelah DELIVERED.</p>
                 </div>
-                <span className={cn("rounded-full border px-2 py-1 text-[8px] font-bold uppercase tracking-wider", claimEligible ? "border-emerald-200 bg-emerald-50 text-emerald-700" : hasOpenClaim || hasApprovedClaim ? "border-amber-200 bg-amber-50 text-amber-700" : "border-line bg-surface-low text-ink-muted")}>
+                <span className={cn("rounded-full border px-2 py-1 text-[8px] font-bold uppercase tracking-wider", claimEligible ? "border-emerald-200 bg-emerald-50 text-emerald-700" : activeClaims.length > 0 ? "border-amber-200 bg-amber-50 text-amber-700" : "border-line bg-surface-low text-ink-muted")}>
                   {claimEligible
                     ? "Klaim terbuka"
-                    : order.status === "COMPLETED" && (hasOpenClaim || hasApprovedClaim)
+                    : order.status === "COMPLETED" && activeClaims.length > 0
                       ? "Selesai"
-                      : hasOpenClaim || hasApprovedClaim
+                      : activeClaims.length > 0
                         ? "Sedang diproses"
                         : "Belum aktif"}
                 </span>
@@ -714,14 +738,19 @@ export default function OrderTrackingPage() {
                       ? "Jendela klaim aktif sejak admin menandai DELIVERED."
                       : order.status === "COMPLETED"
                         ? "Order sudah selesai; jendela klaim ditutup."
-                        : hasOpenClaim || hasApprovedClaim
+                        : activeClaims.length > 0
                           ? "Klaimmu sedang ditinjau admin. Pantau keputusan di bawah."
                           : "Tombol klaim aktif setelah barang berstatus DELIVERED."}
                   </p>
                   <button
                     type="button"
                     disabled={!claimEligible}
-                    onClick={() => setClaimOpen(true)}
+                    onClick={() => {
+                      setClaimItemId(claimableItems[0]?.id ?? order.items[0]?.id ?? "");
+                      setClaimEvidence([]);
+                      setClaimDescription("");
+                      setClaimOpen(true);
+                    }}
                     className={cn(
                       "inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-[9.5px] font-bold transition",
                       claimEligible
@@ -730,7 +759,7 @@ export default function OrderTrackingPage() {
                     )}
                   >
                     <FileCheck2 className="h-3 w-3" />{" "}
-                    {hasOpenClaim || hasApprovedClaim ? "Klaim sudah diajukan" : "Buka Formulir Klaim"}
+                    {claimEligible ? "Buka Formulir Klaim" : activeClaims.length > 0 ? "Klaim sudah diajukan" : "Buka Formulir Klaim"}
                   </button>
                 </div>
                 {order.requests.length > 0 && (
@@ -755,6 +784,19 @@ export default function OrderTrackingPage() {
                           </span>
                         </div>
                         {request.description && <p className="mt-0.5 text-ink-faint">{request.description}</p>}
+                        {request.orderItemId && (
+                          <p className="mt-0.5 text-[8.5px] text-ink-soft">
+                            Barang:{" "}
+                            <strong className="font-semibold text-ink">
+                              {order.items.find((item) => item.id === request.orderItemId)?.nameSnapshot ?? request.orderItemId}
+                            </strong>
+                          </p>
+                        )}
+                        {request.evidence && request.evidence.length > 0 && (
+                          <p className="mt-0.5 text-[8.5px] text-ink-muted">
+                            Bukti: {request.evidence.map((evidence) => evidence.name).join(", ")}
+                          </p>
+                        )}
                         {request.decision && (
                           <p className="mt-1 rounded bg-surface-low px-2 py-1 text-[8.5px] text-ink-soft">
                             <strong className="font-semibold text-ink">Keputusan admin:</strong> {request.decision}
@@ -987,10 +1029,20 @@ export default function OrderTrackingPage() {
         <div className="p-6 pt-10 sm:pt-8">
           <h2 id="claim-title" className="text-base font-extrabold text-ink">Formulir Klaim Barang</h2>
           <p className="mt-1 text-[10.5px] leading-relaxed text-ink-faint">
-            Klaim hanya dapat diajukan setelah DELIVERED dan dalam jendela 2x24 jam. Sertakan video unboxing tanpa cut
-            dan foto detail.
+            Klaim hanya dapat diajukan setelah DELIVERED dan dalam jendela 2x24 jam. Pilih baris barang, lalu sertakan
+            foto detail dan video unboxing tanpa cut.
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[9px] font-bold text-ink">Barang yang diklaim</label>
+              <select value={claimItemId} onChange={(event) => setClaimItemId(event.target.value)} className="h-9 w-full rounded-lg border border-line bg-card px-2.5 text-[10px]">
+                {claimableItems.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.nameSnapshot} · {item.qty} pcs
+                  </option>
+                ))}
+              </select>
+            </div>
             <div>
               <label className="mb-1 block text-[9px] font-bold text-ink">Jenis masalah</label>
               <select value={claimReason} onChange={(event) => setClaimReason(event.target.value)} className="h-9 w-full rounded-lg border border-line bg-card px-2.5 text-[10px]">
@@ -999,36 +1051,136 @@ export default function OrderTrackingPage() {
                 ))}
               </select>
             </div>
-            <div>
-              <label className="mb-1 block text-[9px] font-bold text-ink">Nama file bukti</label>
-              <input value={evidenceName} onChange={(event) => setEvidenceName(event.target.value)} placeholder="video_unboxing.mp4" className="h-9 w-full rounded-lg border border-line px-2.5 text-[10px] outline-none focus:border-brand" />
-            </div>
           </div>
           <label className="mt-2 block text-[9px] font-bold text-ink">Deskripsi masalah</label>
           <textarea
             value={claimDescription}
             onChange={(event) => setClaimDescription(event.target.value)}
             rows={3}
-            className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-[11px] outline-none focus:border-brand"
+            className="mt-1 w-full rounded-xl border border-line bg-card px-3 py-2 text-[11px] outline-none focus:border-brand"
             placeholder="Jelaskan kondisi barang, jumlah yang kurang, atau ketidaksesuaian."
           />
+
+          <div className="mt-2 rounded-xl border border-dashed border-line-strong bg-surface-low/50 p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[9px] font-bold text-ink">Bukti foto / video</p>
+              <label className="cursor-pointer rounded-lg border border-line bg-card px-2.5 py-1.5 text-[8.5px] font-bold text-ink-soft hover:border-brand/40 hover:text-brand">
+                + Pilih file
+                <input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+                  className="hidden"
+                  onChange={(event) => {
+                    const files = Array.from(event.target.files ?? []);
+                    const next = [...claimEvidence];
+                    let photos = next.filter((entry) => entry.kind === "photo").length;
+                    let videos = next.filter((entry) => entry.kind === "video").length;
+                    let rejected = "";
+                    for (const file of files) {
+                      const kind = file.type.startsWith("image/")
+                        ? "photo"
+                        : file.type.startsWith("video/")
+                          ? "video"
+                          : null;
+                      if (!kind) {
+                        rejected = "Format harus JPG/PNG/WebP/MP4/WebM.";
+                        continue;
+                      }
+                      if (kind === "photo" && (photos >= 5 || file.size > 5 * 1024 * 1024)) {
+                        rejected = "Maksimal 5 foto, masing-masing 5 MB.";
+                        continue;
+                      }
+                      if (kind === "video" && (videos >= 1 || file.size > 50 * 1024 * 1024)) {
+                        rejected = "Maksimal 1 video, ukuran 50 MB.";
+                        continue;
+                      }
+                      if (kind === "photo") photos += 1;
+                      if (kind === "video") videos += 1;
+                      next.push({
+                        id: `evidence-${Math.random().toString(36).slice(2, 9)}`,
+                        name: file.name,
+                        kind,
+                        size: file.size,
+                        mime: file.type,
+                      });
+                    }
+                    setClaimEvidence(next);
+                    if (rejected) notify(rejected);
+                  }}
+                />
+              </label>
+            </div>
+            {claimEvidence.length === 0 ? (
+              <p className="mt-2 text-[8.5px] leading-relaxed text-ink-muted">
+                Wajib minimal 1 bukti. Foto maksimal 5, video unboxing maksimal 1 (50 MB).
+              </p>
+            ) : (
+              <div className="mt-2 space-y-1">
+                {claimEvidence.map((evidence) => (
+                  <div key={evidence.id} className="flex items-center gap-2 rounded-lg bg-card px-2 py-1.5">
+                    <span className="flex h-6 w-6 items-center justify-center rounded bg-brand-soft text-[8px] font-bold uppercase text-brand">
+                      {evidence.kind === "photo" ? "IMG" : evidence.kind === "video" ? "VID" : "FILE"}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[8.5px] font-semibold text-ink">{evidence.name}</p>
+                      <p className="text-[7.5px] text-ink-muted">
+                        {evidence.kind} · {((evidence.size ?? 0) / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setClaimEvidence((current) => current.filter((entry) => entry.id !== evidence.id))}
+                      className="rounded px-1 text-[10px] font-bold text-ink-muted hover:text-rose-500"
+                      aria-label={`Hapus ${evidence.name}`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                setClaimEvidence([
+                  { id: "demo-photo-1", name: "foto_kemasan_rusak.jpg", kind: "photo", size: 420000, mime: "image/jpeg" },
+                  { id: "demo-video-1", name: "video_unboxing.mp4", kind: "video", size: 12400000, mime: "video/mp4" },
+                ])
+              }
+              className="mt-1.5 text-[8.5px] font-semibold text-brand hover:underline"
+            >
+              Gunakan bukti contoh (demo)
+            </button>
+          </div>
+
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => setClaimOpen(false)} className="h-10 flex-1 rounded-xl border border-line text-[11px] font-bold text-ink-soft">Batal</button>
             <button
               type="button"
               onClick={() => {
+                if (!claimItemId) {
+                  notify("Pilih barang yang diklaim.");
+                  return;
+                }
                 if (!claimDescription.trim()) {
                   notify("Deskripsi klaim wajib diisi.");
                   return;
                 }
-                submitClaim(
-                  order.code,
-                  claimReason,
-                  evidenceName ? `${claimDescription.trim()} [bukti: ${evidenceName}]` : claimDescription.trim(),
-                );
+                if (claimEvidence.length === 0) {
+                  notify("Sertakan minimal 1 bukti foto/video.");
+                  return;
+                }
+                submitClaim(order.code, {
+                  orderItemId: claimItemId,
+                  reason: claimReason,
+                  description: claimDescription.trim(),
+                  evidence: claimEvidence,
+                });
                 setClaimOpen(false);
                 setClaimDescription("");
-                setEvidenceName("");
+                setClaimEvidence([]);
+                setClaimItemId("");
               }}
               className="h-10 flex-1 rounded-xl bg-brand text-[11px] font-bold text-white"
             >

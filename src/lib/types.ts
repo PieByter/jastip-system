@@ -113,6 +113,7 @@ export interface Item {
   badge?: string;
   isActive: boolean;
   deletedAt?: string;
+  images?: string[];
   variants: ItemVariant[];
   updatedAt: string;
 }
@@ -189,19 +190,32 @@ export interface OrderEvent {
     | "delivered"
     | "completed"
     | "cancelled"
-    | "claim";
+    | "claim"
+    | "eta"
+    | "allocation";
   title: string;
   description?: string;
   at: string;
   actor?: string;
 }
 
+export interface RequestEvidence {
+  id: string;
+  name: string;
+  kind: "photo" | "video" | "file";
+  url?: string;
+  size?: number;
+  mime?: string;
+}
+
 export interface OrderRequest {
   id: string;
   type: RequestType;
   status: RequestStatus;
+  orderItemId?: string;
   reason: string;
   description?: string;
+  evidence?: RequestEvidence[];
   createdAt: string;
   decision?: string;
   refundAmount?: number;
@@ -247,6 +261,7 @@ export type ItemDraft = {
   quota: number;
   weightKg: number;
   image: string;
+  images?: string[];
   badge?: string;
   isActive: boolean;
   slug?: string;
