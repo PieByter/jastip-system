@@ -29,7 +29,7 @@ import { ThemeToggle } from "./theme-toggle";
 
 const NAV = [
   { href: "/", label: "Etalase Jastip", icon: LayoutGrid },
-  { href: "/#trip", label: "Trip Aktif", icon: Plane },
+  { href: "/trips", label: "Trip Aktif", icon: Plane },
   { href: "/orders", label: "Tracking Pesanan", icon: TicketCheck },
   { href: "/admin", label: "Admin Hub", icon: ShieldCheck },
 ];
@@ -179,6 +179,9 @@ export function SiteHeader() {
                       <TicketCheck className="h-4 w-4" /> Pesanan Saya
                       <span className="ml-auto rounded-full bg-brand-soft px-1.5 py-0.5 text-[9px] font-bold text-brand">{orderCount}</span>
                     </Link>
+                    <Link href="/account" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-ink-soft hover:bg-surface-low">
+                      <UserRound className="h-4 w-4" /> Akun &amp; Alamat
+                    </Link>
                     <Link href="/admin" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-ink-soft hover:bg-surface-low">
                       <ShieldCheck className="h-4 w-4" /> Buka Admin Hub
                     </Link>
@@ -247,6 +250,9 @@ export function SiteHeader() {
                   <entry.icon className="h-4 w-4 text-brand" /> {entry.label}
                 </Link>
               ))}
+              <Link href="/account" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold text-ink-soft hover:bg-surface-low">
+                <UserRound className="h-4 w-4 text-brand" /> Akun &amp; Alamat
+              </Link>
             </div>
             {user && (
               <div className="mt-3 flex items-center justify-between border-t border-line pt-3">

@@ -22,6 +22,7 @@ Legenda:
 | Klaim per baris, evidence, cap refund | 🟡 (metadata bukti, belum storage) |
 | Refund manual & auto-complete klaim | ✅ (manual transfer disimulasikan) |
 | Kuitansi, print/PDF, share link, revoke | 🟡 (token demo, belum hash/DB) |
+| Halaman pendukung (Trip Aktif, detail trip, cart, akun/alamat, FAQ, legal, verify landing) | ✅ |
 | Expiry order + release kuota | ✅ (client sweep) |
 | Supabase/Drizzle/RLS/server actions | ⬜ |
 | Payment gateway, WA/email, CSV, credit ledger | ⬜ (P1/P2) |

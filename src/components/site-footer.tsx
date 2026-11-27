@@ -61,10 +61,11 @@ export function SiteFooter() {
             <p className="mt-1 text-[10px] text-ink-muted">© 2026 TitipGo. Prototype demo berdasarkan PRD v0.1. All rights reserved.</p>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[10.5px] font-medium text-ink-faint">
-            <Link href="/" className="hover:text-brand">Syarat &amp; Ketentuan</Link>
-            <Link href="/" className="hover:text-brand">Kebijakan Privasi</Link>
-            <Link href="/orders" className="hover:text-brand">Verifikasi Kuitansi</Link>
-            <Link href="/admin" className="hover:text-brand">Bantuan CS</Link>
+            <Link href="/terms" className="hover:text-brand">Syarat &amp; Ketentuan</Link>
+            <Link href="/privacy" className="hover:text-brand">Kebijakan Privasi</Link>
+            <Link href="/verify" className="hover:text-brand">Verifikasi Kuitansi</Link>
+            <Link href="/faq" className="hover:text-brand">Bantuan CS</Link>
+            <Link href="/trips" className="hover:text-brand">Trip Aktif</Link>
             <span className="inline-flex items-center gap-1 text-brand">
               <BadgeCheck className="h-3.5 w-3.5" /> WCAG AA
             </span>

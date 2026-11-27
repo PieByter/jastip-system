@@ -26,6 +26,7 @@ Fokus prototype ini adalah **alur end-to-end yang bisa diklik**, bukan sekadar m
 20. Guard transisi status, guard pelunasan sebelum kirim, dan **pencabutan tautan verifikasi kuitansi**.
 21. Multi-foto item dengan reorder; perubahan ETA trip dicatat ke timeline setiap order aktif.
 22. Keranjang mendeteksi item nonaktif/trip ditutup/kuota berubah dan memblokir checkout sampai diperbaiki.
+23. Halaman template publik: daftar **Trip Aktif** + detail trip, **keranjang penuh**, **Akun & Alamat**, **Pusat Bantuan/FAQ**, **Syarat & Ketentuan**, **Kebijakan Privasi**, dan landing **Verifikasi Kuitansi**.
 
 Status lengkap requirement per ID ada di [`PRD_STATUS.md`](./PRD_STATUS.md).
 
@@ -73,12 +74,20 @@ Reset data kapan saja dari menu avatar → **Reset Data Demo**, atau dari sideba
 | Route | Isi |
 | --- | --- |
 | `/` | Etalase, trip hero, filter, kartu item, panel transparansi biaya |
+| `/trips` | Daftar trip aktif + riwayat batch |
+| `/trips/[id]` | Detail trip, rute/jadwal, kebijakan, item trip |
 | `/items/[slug]` | Detail item, varian, kuota, jadwal trip, rincian biaya |
+| `/cart` | Halaman keranjang penuh (selain drawer) |
 | `/checkout` | Checkout multi-trip, alamat snapshot, serah terima, upload bukti |
 | `/orders` | Daftar pesanan buyer + filter status |
 | `/orders/[code]` | Tracking 7 tahap, timeline, pembayaran, ongkir, klaim, refund, kuitansi |
 | `/orders/[code]/receipt` | Kuitansi digital siap cetak / simpan PDF + salin tautan verifikasi |
+| `/account` | Profil, alamat utama, preferensi, keamanan sesi |
+| `/verify` | Landing input token verifikasi kuitansi |
 | `/verify/[token]` | Halaman publik verifikasi kuitansi |
+| `/faq` | Pusat bantuan dan pertanyaan umum |
+| `/terms` | Syarat & ketentuan |
+| `/privacy` | Kebijakan privasi (UU PDP) |
 | `/admin` | Matriks belanja, checklist, review pembayaran, ongkir/resi |
 | `/admin/items` | Katalog item, varian, kuota, bulk action |
 | `/admin/trips` | Trip, batch, kurs, ETA, kapasitas koper |

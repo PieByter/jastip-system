@@ -188,6 +188,16 @@ export function CartDrawer() {
                 {cartIssues.length > 0 ? "Perbaiki Item Dulu" : user ? "Lanjut ke Checkout" : "Masuk untuk Checkout"}{" "}
                 <ArrowRight className="h-4 w-4" />
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCartOpen(false);
+                  router.push("/cart");
+                }}
+                className="mt-2 w-full text-center text-[10px] font-bold text-brand hover:underline"
+              >
+                Buka halaman keranjang
+              </button>
               <p className="mt-2 text-center text-[10px] text-ink-muted">
                 Ongkir domestik dihitung setelah barang tiba di Jakarta.
               </p>

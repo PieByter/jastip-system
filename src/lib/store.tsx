@@ -132,6 +132,7 @@ type JastipContextValue = {
   ) => void;
   executeRefund: (orderCode: string, proofName?: string, note?: string) => void;
   sweepAutomation: () => void;
+  updateProfile: (patch: { name?: string; phone?: string }) => void;
   saveAddress: (address: Address) => void;
   resetDemo: () => void;
   toast: Toast | null;
@@ -453,6 +454,9 @@ export function JastipProvider({ children }: { children: ReactNode }) {
       }
       const item = state.items.find((entry) => entry.id === itemId);
       if (!item) return { ok: false, message: "Barang tidak ditemukan." };
+      if (!item.isActive || item.deletedAt) return { ok: false, message: "Barang sudah dinonaktifkan." };
+      const itemTrip = state.trips.find((entry) => entry.id === item.tripId);
+      if (!itemTrip || itemTrip.status !== "open") return { ok: false, message: "Trip sudah ditutup untuk order baru." };
       if (item.sold >= item.quota) return { ok: false, message: "Kuota barang ini sudah habis." };
       const existing = state.cart.find(
         (line) => line.itemId === itemId && (line.variantId ?? undefined) === (variantId ?? item.variants[0]?.id),
@@ -465,7 +469,7 @@ export function JastipProvider({ children }: { children: ReactNode }) {
       notify(`${item.name.split(" ").slice(0, 4).join(" ")} masuk keranjang.`);
       return { ok: true };
     },
-    [state.currentUserId, state.items, state.cart, notify],
+    [state.currentUserId, state.items, state.cart, state.trips, notify],
   );
 
   const updateCartQty = useCallback((itemId: string, variantId: string | undefined, qty: number) => {
@@ -2014,6 +2018,26 @@ export function JastipProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const updateProfile = useCallback(
+    (patch: { name?: string; phone?: string }) => {
+      setState((current) => {
+        if (!current.currentUserId) return current;
+        const users = current.users.map((entry) =>
+          entry.id === current.currentUserId
+            ? {
+                ...entry,
+                name: patch.name?.trim() || entry.name,
+                phone: patch.phone?.trim() || entry.phone,
+              }
+            : entry,
+        );
+        return { ...current, users };
+      });
+      notify("Profil diperbarui.");
+    },
+    [notify],
+  );
+
   const resetDemo = useCallback(() => {
     setState(clone(SEED_STATE));
     setCartOpen(false);
@@ -2088,6 +2112,7 @@ export function JastipProvider({ children }: { children: ReactNode }) {
     decideRequest,
     executeRefund,
     sweepAutomation,
+    updateProfile,
     saveAddress,
     resetDemo,
     toast,
