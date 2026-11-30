@@ -24,7 +24,7 @@ Legenda:
 | Kuitansi, print/PDF, share link, revoke | 🟡 (token demo, belum hash/DB) |
 | Halaman pendukung (Trip Aktif, detail trip, cart, akun/alamat, FAQ, legal, verify landing) | ✅ |
 | Expiry order + release kuota | ✅ (client sweep) |
-| Supabase/Drizzle/RLS/server actions | ⬜ |
+| Supabase/Drizzle/RLS/server actions | 🟡 (scaffold siap; UI belum di-wire) |
 | Payment gateway, WA/email, CSV, credit ledger | ⬜ (P1/P2) |
 
 ## 5.1 Etalase publik
@@ -135,19 +135,54 @@ Legenda:
 
 | Area | Status | Catatan |
 | --- | --- | --- |
-| Supabase Postgres + Drizzle | ⬜ | Belum ada migrasi/skema nyata. |
-| Supabase Auth + RLS | ⬜ | Belum; demo memakai mock login. |
-| Supabase Storage private | ⬜ | Bukti/evidence hanya nama file + preview demo. |
-| Server Actions / DAL + Zod | ⬜ | Semua logic masih client store. |
-| Atomic quota reservation | ⬜ | Perlu SQL statement/transaction. |
-| Job expiry/auto-complete | 🟡 | Berjalan di client; di produksi perlu pg_cron/Vercel Cron. |
+| Supabase Postgres + Drizzle | 🟡 | Skema 21 tabel + migration awal + config Drizzle sudah ada; migration belum dijalankan ke project. |
+| Supabase Auth + RLS | 🟡 | Client/guard/auth action/callback + SQL RLS default-deny sudah ada; UI masih mock login. |
+| Supabase Storage private | 🟡 | Bucket, policy, signed URL, dan validasi MIME/ukuran sudah ada; upload UI belum di-wire. |
+| Server Actions / DAL + Zod | 🟡 | Contoh auth, checkout, query katalog/order, dan cron sudah ada; mayoritas UI masih client store. |
+| Atomic quota reservation | 🟡 | Template `createOrdersFromCart` sudah memakai `UPDATE ... WHERE` + transaksi; belum diuji ke DB nyata. |
+| Job expiry/auto-complete | 🟡 | Endpoint `/api/cron/sweep` + `vercel.json` sudah ada; belum deploy/uji. |
 | Rate limit, MFA admin, Sentry | ⬜ | Hardening belum. |
 | Dark/light mode | ✅ | Toggle persist, mengikuti preferensi sistem. |
 | Print kuitansi mode gelap | ✅ | Print CSS memaksa tampilan putih. |
 
+## Backend scaffold (siap diisi API key)
+
+Fondasi produksi sudah ditambahkan ke repo. UI **belum** memakai backend ini; status requirement di atas tetap 🟡 sampai tiap flow di-wire dan diuji dengan Supabase nyata.
+
+| Komponen | File | Isi |
+| --- | --- | --- |
+| Skema | `src/db/schema.ts` | 21 tabel + enum + index + check constraint. |
+| Migration | `drizzle/0000_init.sql` | SQL awal hasil generate, sudah direview. |
+| RLS/storage | `supabase/migrations/20261130000000_rls_storage.sql` | RLS default-deny, bucket, trigger profil, append-only, trigram. |
+| DB client | `src/db/client.ts` | Pooler Supabase, `prepare: false`, pool kecil, lazy init. |
+| Auth | `src/lib/auth.ts`, `src/lib/actions/auth.ts`, `src/proxy.ts`, `src/app/auth/callback/route.ts` | Guard role/ownership, login/register, refresh sesi, OAuth callback. |
+| Storage | `src/lib/storage.ts` | Signed upload/download, validasi MIME/ukuran, path dari server. |
+| DAL | `src/db/queries/catalog.ts`, `src/db/queries/orders.ts` | Query etalase/detail/trip, daftar & detail order dengan guard. |
+| Checkout | `src/lib/actions/checkout.ts` | Validasi Zod, reservasi kuota atomik, kapasitas trip, satu order per trip, payment pending, event. |
+| Cron | `src/app/api/cron/sweep/route.ts`, `src/lib/jobs/sweep.ts` | Expire + release kuota, auto-complete klaim, proteksi `CRON_SECRET`. |
+| Seed/bootstrap | `src/db/seed.ts`, `scripts/create-admin.ts` | Seed katalog/settings dan admin pertama. |
+| Env | `.env.example`, `src/lib/env.ts` | Template + validasi Zod yang lazy. |
+
+### Langkah setelah API key tersedia
+
+1. Isi `.env.local`, jalankan `npm run db:migrate`.
+2. Terapkan `supabase/migrations/20261130000000_rls_storage.sql`.
+3. Jalankan `npm run db:seed` lalu `npm run db:admin`.
+4. Konfigurasi Site URL + redirect `/auth/callback` di Supabase.
+5. Set environment dan `CRON_SECRET` di Vercel; cron sudah terjadwal di `vercel.json`.
+
+### Wiring UI (vertical slice)
+
+1. Etalase & detail item → `listStorefrontItems` / `getItemBySlug`.
+2. Auth modal → `signInWithPassword` / `signUpWithPassword`.
+3. Checkout → `createOrdersFromCart`; hapus pembuatan order client-side.
+4. Upload bukti → signed upload + `verifyUploadedObject`.
+5. Admin actions → server action dengan guard status, audit log, dan optimistic version.
+6. Setelah semua flow server-side, hapus `localStorage` store demo.
+
 ## Rekomendasi milestone berikutnya
 
-1. **Backend foundation (P0 produksi):** Supabase project, skema Drizzle, migrasi, Auth, RLS deny-all, signed upload Storage, DAL + Zod, reservasi kuota SQL, cron expiry.
+1. **Aktifkan backend (P0 produksi):** buat project Supabase, jalankan migration + RLS/storage, seed, bootstrap admin, lalu wire vertical slice etalase → auth → checkout → pembayaran.
 2. **Hardening:** uji konkurensi checkout, uji IDOR, rate limit, audit akses bukti, MFA admin, Sentry, backup/PITR.
 3. **P1:** payment gateway + webhook idempoten, notifikasi WA/email, CSV import, kredit buyer, SEO/sitemap/OG per item, dashboard metrik.
 4. **UAT:** alur nyata dengan data operasional, uji refund/klaim, dan pengukuran metrik konversi/LCP.

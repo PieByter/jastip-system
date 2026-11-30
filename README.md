@@ -46,6 +46,81 @@ npm run build
 npm start
 ```
 
+## Fondasi backend (Supabase + Drizzle)
+
+Fondasi produksi sudah disiapkan di repo. UI prototype **masih memakai localStorage**, jadi backend ini belum ter-wire ke halaman. Tujuannya supaya begitu API key Supabase tersedia, migrasi bisa dilakukan bertahap tanpa menulis ulang dari nol.
+
+### Yang sudah ada
+
+| Bagian | File | Isi |
+| --- | --- | --- |
+| Skema database | `src/db/schema.ts` | 21 tabel: profil, alamat, lokasi, trip, item, varian, gambar, cart, order, order item, payment, event, shipment, request/claim, evidence, refund, kuitansi, kredit, audit, settings. |
+| Migration awal | `drizzle/0000_init.sql` | SQL hasil `drizzle-kit generate`, siap direview dan dijalankan. |
+| RLS & storage | `supabase/migrations/20261130000000_rls_storage.sql` | RLS default-deny, bucket publik/privat, trigger profil, append-only event/audit, index trigram. |
+| Koneksi DB | `src/db/client.ts` | `postgres.js` + Supabase pooler, `prepare: false`, pool kecil. |
+| Supabase client | `src/lib/supabase/*` | Server, browser, dan service-role client. |
+| Auth guard | `src/lib/auth.ts` | `getSessionUser`, `requireUser`, `requireAdmin`, ownership check. |
+| Session refresh | `src/proxy.ts` | Proxy Next.js 16 untuk refresh cookie Supabase. |
+| OAuth callback | `src/app/auth/callback/route.ts` | Exchange code + redirect aman. |
+| Storage helper | `src/lib/storage.ts` | Signed upload/download URL, validasi MIME/ukuran setelah upload. |
+| Query katalog | `src/db/queries/catalog.ts` | Etalase, detail item, trip. |
+| Query order | `src/db/queries/orders.ts` | Daftar order buyer, order board admin, detail order dengan guard ownership. |
+| Checkout server | `src/lib/actions/checkout.ts` | Reservasi kuota atomik, satu order per trip, payment pending, event. |
+| Cron | `src/app/api/cron/sweep/route.ts` + `src/lib/jobs/sweep.ts` | Expire order + release kuota, auto-complete klaim. |
+| Seed | `src/db/seed.ts` | Seed katalog + settings dari data demo. |
+| Bootstrap admin | `scripts/create-admin.ts` | Buat user admin pertama via service role. |
+
+### Setup setelah API key tersedia
+
+1. **Buat project Supabase** di region `ap-southeast-1` (Singapore), lalu ambil URL, anon key, dan service role key.
+2. **Salin environment**:
+   ```powershell
+   Copy-Item .env.example .env.local
+   ```
+   Isi `DATABASE_URL` (pooler port `6543`), `DIRECT_URL` (port `5432`), key Supabase, `APP_URL`, dan `CRON_SECRET`.
+3. **Jalankan migration Drizzle**:
+   ```powershell
+   npm run db:migrate
+   ```
+   Untuk review SQL sebelum apply: `npm run db:generate` lalu buka `drizzle/0000_init.sql`.
+4. **Terapkan RLS + storage** lewat Supabase SQL Editor atau `psql`:
+   ```powershell
+   psql $env:DIRECT_URL -f supabase/migrations/20261130000000_rls_storage.sql
+   ```
+   Urutannya: migration Drizzle dulu, baru file ini.
+5. **Seed katalog**:
+   ```powershell
+   npm run db:seed
+   ```
+6. **Buat admin pertama** (isi `ADMIN_EMAIL` / `ADMIN_PASSWORD` di `.env.local`):
+   ```powershell
+   npm run db:admin
+   ```
+7. **Konfigurasi Auth Supabase**:
+   - Site URL: `http://localhost:3000`
+   - Redirect URL: `http://localhost:3000/auth/callback` dan `https://<domain>/auth/callback`
+   - Aktifkan Google OAuth jika diperlukan.
+8. **Deploy**:
+   - Set environment yang sama di Vercel.
+   - Region function sudah diset `sin1` di `vercel.json`.
+   - Cron `/api/cron/sweep` berjalan tiap 15 menit; `CRON_SECRET` wajib sama dengan environment Vercel. Jadwal 15 menit membutuhkan Vercel Pro — di Hobby sesuaikan `vercel.json` (mis. harian) atau pakai `pg_cron` Supabase.
+9. **Cek koneksi** setelah key masuk:
+   ```powershell
+   npm run db:studio       # inspeksi tabel
+   npm run db:check        # validasi konsistensi migration
+   ```
+
+### Urutan wiring UI berikutnya
+
+1. Ganti pembacaan `src/lib/data.ts` di etalase/detail dengan `src/db/queries/catalog.ts`.
+2. Ganti modal auth demo dengan `signInWithPassword` / `signUpWithPassword` di `src/lib/actions/auth.ts`.
+3. Ganti `createOrders` di `src/lib/store.tsx` dengan `createOrdersFromCart`.
+4. Pindahkan upload bukti bayar ke signed upload `src/lib/storage.ts`.
+5. Ganti aksi admin (konfirmasi bayar, fulfillment, refund) menjadi server action dengan guard status + audit log.
+6. Hapus bertahap ketergantungan `localStorage` setelah setiap flow sudah server-side.
+
+> Catatan keamanan: RLS diaktifkan default-deny untuk `anon`/`authenticated`. Aplikasi mengakses data lewat Drizzle (role `postgres` via pooler) yang mem-bypass RLS; otorisasi utama tetap di DAL/server action. Jangan query tabel langsung dari browser.
+
 ## Akun demo
 
 | Peran | Email | Password |
@@ -98,14 +173,14 @@ Reset data kapan saja dari menu avatar → **Reset Data Demo**, atau dari sideba
 
 ## Catatan implementasi prototype
 
-- State disimpan client-side di `localStorage`. Tidak ada Supabase/Drizzle/Postgres pada versi ini; semua transisi penting (`createOrders`, `submitPayment`, `confirmPayment`, `setShipping`, `markShipped`, `markDelivered`, `setFulfillmentByItem`, `setTripInTransit`, `decideRequest`, `executeRefund`, `sweepAutomation`) sudah dipisahkan di `src/lib/store.tsx` sehingga mudah diganti ke server action/DAL.
+- UI demo masih menyimpan state di `localStorage`. Fondasi Supabase/Drizzle/Storage sudah disiapkan (lihat bagian di atas), tetapi belum di-wire ke halaman. Semua transisi penting (`createOrders`, `submitPayment`, `confirmPayment`, `setShipping`, `markShipped`, `markDelivered`, `setFulfillmentByItem`, `setTripInTransit`, `decideRequest`, `executeRefund`, `sweepAutomation`) sudah dipisahkan di `src/lib/store.tsx` sehingga mudah diganti ke server action/DAL.
 - Job otomatis berjalan di client setiap menit selama tab terbuka: order `PENDING_PAYMENT` yang lewat batas menjadi `EXPIRED` dan kuota dikembalikan; order `DELIVERED` tanpa klaim aktif menjadi `COMPLETED` setelah jendela klaim.
 - Upload bukti hanya menyimpan nama file + data URL preview untuk demo. Di produksi gunakan signed upload URL ke bucket private Supabase Storage, validasi MIME/ukuran di server, dan signed download URL.
 - Gambar produk diambil dari aset referensi desain di `public/products/`; bukti transfer contoh ada di `public/payment-proof.jpg`.
 - QR kuitansi bersifat visual (bukan QR payload asli); tautan verifikasi memakai token pada halaman `/verify/[token]`. Di produksi token 128-bit disimpan sebagai hash dan diverifikasi terhadap database.
 - Theme light/dark memakai CSS variables (`src/app/globals.css`) dan class `.dark` di `<html>`. Script kecil di layout memasang tema sebelum paint untuk menghindari flash, lalu toggle menyimpan pilihan di `localStorage`.
 - Audit log pada demo disimpan di state yang sama. Di produksi harus append-only, aktor diambil dari sesi server, dan akses bukti transfer ikut dicatat.
-- Belum diimplementasikan pada prototype: payment gateway, Supabase Auth/RLS, notifikasi email/WA API, CSV import, credit ledger (P1), integrasi tarif kurir, dan upload Storage asli. Semua item tersebut sudah tercatat di PRD sebagai P1/P2 atau production hardening. Lihat `PRD_STATUS.md` untuk gap per requirement.
+- Sudah di-scaffold tetapi belum tersambung ke UI: Supabase Auth, RLS, signed upload Storage, DAL, checkout atomik, dan cron sweep. Belum diimplementasikan: payment gateway, notifikasi email/WA API, CSV import, credit ledger (P1), dan integrasi tarif kurir. Semua item tersebut sudah tercatat di PRD sebagai P1/P2 atau production hardening. Lihat `PRD_STATUS.md` untuk gap per requirement.
 - Angka kurs, ETA, dan tanggal pada seed adalah data demo; beberapa tanggal sengaja dibuat di sekitar November–Desember 2026 untuk memperlihatkan seluruh state.
 
 ## Struktur singkat

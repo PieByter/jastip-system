@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // postgres.js memakai Node API; jangan di-bundle ke Server Components.
+  serverExternalPackages: ["postgres"],
   images: {
     remotePatterns: [
       {
